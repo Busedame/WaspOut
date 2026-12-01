@@ -130,3 +130,20 @@ Functionality I need (17.11.26):
 - Sound effects
 - Make new wasp
 - Fix sound bug where released wasp sound not showing
+
+Three stages:
+- Planning phase (which "weapons" to choose: glass, paper, pistol)
+- Attack phase (med imperial march wasp version xd)
+
+
+Alle veps har et "stikkometer" over seg, så en timer for når de vil stikke deg.
+
+Level 1:
+To veps etter hverandre som man kan fange med glass og papir
+Én veps som flyr sykt fort så man ikke kan fange den med glass og papir (man må lure den med seg ved å bruke brusflaske)
+
+Level 2:
+En veps som flyr sykt fort og ikke liker brus - man må spraye den med vannflaske
+
+Level 3:
+

@@ -206,6 +206,7 @@ class Player(pygame.sprite.Sprite):
 		# Select an item from inventory
 		if isinstance(self.interaction, int):
 			for item in self.inventory:
+				print(item.index)
 				if item.index == self.interaction and isinstance(item, ItemInventory):
 					item.select_from_inventory()
 					self.selected_item = item
@@ -346,7 +347,7 @@ class Enemy(pygame.sprite.Sprite):
 			return
 
 		max_distance_x = 600.0
-		max_distance_y = 400.0
+		max_distance_y = 600.0
 
 		# abs() gives the difference between the two points but seen as the distance from 0.
 		distance_x = abs(self.rect.centerx - player.rect.centerx)

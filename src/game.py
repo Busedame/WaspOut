@@ -99,11 +99,11 @@ class Game():
 						self.player.interaction = 1
 					elif event.key == pygame.K_2:
 						self.player.interaction = 2
-					elif event.key == pygame.K_2:
+					elif event.key == pygame.K_3:
 						self.player.interaction = 3
-					elif event.key == pygame.K_2:
+					elif event.key == pygame.K_4:
 						self.player.interaction = 4
-					
+
 					## MOVEMENT ##
 				
 					# Moving right

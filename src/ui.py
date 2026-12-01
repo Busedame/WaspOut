@@ -27,7 +27,9 @@ class UIInventory(UI):
 		for item in self.inventory:
 			print(item.name)
 
+
 	# Draws inventory boxes depending on how many items are present
+	# Also assigns correct index to each item
 	def draw(self, screen):
 		
 		# Used to evenly distribute the inventory slots dynamically
