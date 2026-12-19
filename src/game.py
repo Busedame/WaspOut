@@ -118,6 +118,8 @@ class Game():
 					# Moving down
 					elif event.key == pygame.K_s or event.key == pygame.K_DOWN:
 						self.player.moving_down = True
+					if event.key == pygame.K_SPACE:
+						self.player.speedup = True
 					# Exit game
 					if event.key == pygame.K_ESCAPE:
 						self.running = False
@@ -139,6 +141,8 @@ class Game():
 						self.player.moving_up = False
 					if event.key == pygame.K_s or event.key == pygame.K_DOWN:
 						self.player.moving_down = False
+					if event.key == pygame.K_SPACE:
+						self.player.speedup = False
 
 			# Get delta time
 			self.dt = self.clock.tick(60) / 1000

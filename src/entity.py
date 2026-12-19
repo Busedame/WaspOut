@@ -50,6 +50,9 @@ class Player(pygame.sprite.Sprite):
 		self.y_direction = 1 # 1 for down, -1 for up
 		self.flip = False
 
+		# Speedup (moving faster)
+		self.speedup = False
+
 		# Interactions
 		self.interaction = None
 		self.enemy_captured = None
@@ -99,6 +102,11 @@ class Player(pygame.sprite.Sprite):
 	def move(self, world_width, dt):
 		dx = 0
 		dy = 0
+
+		if self.speedup:
+			self.speed = 5
+		else:
+			self.speed = 3
 
 		if self.rect.y == self.min_y or self.rect.y == self.max_y:
 			if self.moving_left:
