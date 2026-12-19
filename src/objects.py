@@ -55,9 +55,9 @@ class Sprites:
 
 		# Inventory items
 		#self.cup = ItemInventory('cup', 1250, 760, 1, player)
-		self.glass = ItemGlass('glass', 600, 400, 1, player)
+		self.glass = ItemGlass('glass', 1270, 255, 1, player)
 		# self.glass = ItemInventory('glass', 1500, 720, 1, player)
-		self.paper = ItemPaper('paper', 700, 400, 1, player)
+		self.paper = ItemPaper('paper', 1700, 880, 1, player)
 		self.knife = ItemInventory('knife', 790, 260, 1, player)
 
 		# Window items

@@ -163,7 +163,7 @@ class Player(pygame.sprite.Sprite):
 				elif self.selected_item.name == 'paper':
 					if not self.item_exists_in_inventory('glass') and self.enemy_captured is not None:
 						self.selected_item.collision_with_enemy()
-			return enemy
+				return enemy
 
 		# If no enemy collision, but an item is selected from inventory, make the cursor to default item cursor (removing glowing effect).
 		else:
@@ -276,11 +276,7 @@ class Player(pygame.sprite.Sprite):
 		
 		elif self.interaction == 'click':
 			if isinstance(target, Enemy):
-				#if not self.item_exists_in_inventory('glass') \
-				#or not self.item_exists_in_inventory('paper'):
-				#	print('OUCH!')
-				#	return
-				
+
 				if self.selected_item:
 					if self.selected_item.name == 'glass':
 						target.action('capture_with_glass', self.groups, self)
@@ -292,7 +288,7 @@ class Player(pygame.sprite.Sprite):
 					elif self.selected_item.name == 'paper' and self.enemy_captured is not None:
 						self.selected_item.action('capture', self.groups)
 						self.captured_wasp_item = ItemCapturedWasp('captured_wasp', self.glass.rect.centerx, self.glass.rect.centery, 1, self)
-						self.replace_with_captured_image()
+						self.pick_up_enemy()
 						self.selected_item.deselect_from_inventory()
 						self.selected_item = None
 						self.glass.rotate()
@@ -302,7 +298,7 @@ class Player(pygame.sprite.Sprite):
 				if self.selected_item:
 					if self.selected_item.name == 'captured_wasp' and target.opened:
 						self.enemy_captured.action('release_through_window', self.groups, self)
-						self.remove_captured_image()
+						self.release_enemy()
 						return
 						
 
@@ -359,13 +355,13 @@ class Player(pygame.sprite.Sprite):
 	# ///// HELPER FUNCTIONS //////
 	#
 
-	def replace_with_captured_image(self):
+	def pick_up_enemy(self):
 		self.groups.rendered.remove(self.glass, self.paper)
 		self.groups.items.remove(self.glass, self.paper)
 		self.groups.items.add(self.captured_wasp_item)
 		self.groups.rendered.add(self.captured_wasp_item)
 	
-	def remove_captured_image(self):
+	def release_enemy(self):
 		self.inventory.remove(self.captured_wasp_item)
 		self.captured_wasp_item.deselect_from_inventory()
 		self.selected_item = None
