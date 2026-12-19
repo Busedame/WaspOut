@@ -19,7 +19,6 @@ class ObjectGroups:
 			sprites.kitchen_counter3,
 			sprites.sink,
 			sprites.window,
-			sprites.cup,
 			sprites.paper,
 			sprites.knife,
 			sprites.logo,
@@ -51,7 +50,6 @@ class ObjectGroups:
 			sprites.fridge,
 			sprites.oven,
 			sprites.window,
-			sprites.cup,
 			sprites.paper,
 			entities.enemy,
 			entities.player
@@ -77,8 +75,6 @@ class ObjectGroups:
 			sprites.sink,
 			sprites.flower,
 			sprites.window,
-			sprites.paper,
-			sprites.knife,
 			sprites.bed,
 			sprites.sofa,
 			sprites.bookshelf,
@@ -90,14 +86,16 @@ class ObjectGroups:
 			sprites.bathroom_sink,
 			sprites.shower,
 			sprites.dresser,
-			sprites.glass,
-			sprites.bedroom_picture
+			sprites.bedroom_picture,
+			self.items
 		)
 
 		# Assign properties to player
 		entities.player.inventory = self.inventory
 		entities.player.groups = self
 		entities.player.sprites = sprites
+		entities.player.glass = sprites.glass
+		entities.player.paper = sprites.paper
 
 		# Assign inventory group to inventory 
 		sprites.inventory.inventory = self.inventory

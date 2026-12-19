@@ -34,8 +34,20 @@ class ItemInventory(Item):
 		# Cursor image for this item
 		self.cursor = pygame.cursors.Cursor((0, 0), self.image)
 
+		self.rotated = False
+
+		# Cursor image for collision
+		collision_img = pygame.image.load(f'img/Items/{item_name}_collision.png').convert_alpha()
+		self.collision_image = pygame.transform.scale(collision_img, (int(collision_img.get_width() * scalar), (int(collision_img.get_height() * scalar))))
+
+
 	def select_from_inventory(self):
 		# Set cursor image
+		self.cursor = pygame.cursors.Cursor((0, 0), self.image)
+		pygame.mouse.set_cursor(self.cursor)
+	
+	def collision_with_enemy(self):
+		self.cursor = pygame.cursors.Cursor((0, 0), self.collision_image)
 		pygame.mouse.set_cursor(self.cursor)
 	
 	def deselect_from_inventory(self):
@@ -49,10 +61,18 @@ class ItemInventory(Item):
 
 		elif action_type == 'drop':
 			self.drop(groups)
+		
+		elif action_type == 'capture':
+			self.capture(groups)
+		
+		elif action_type == 'release':
+			self.release(groups)
 
 	# Method to pick up item
 	# Ensures that it visually disappears from world, and adds item to inventory
 	def pick_up(self, groups):
+		if self.rotated == True:
+			self.rotate()
 		self.picked_up = True
 		groups.inventory.add(self)
 		groups.rendered.remove(self)
@@ -63,6 +83,8 @@ class ItemInventory(Item):
 	# Method to drop item
 	# Ensures that it visually reappears in world at player's feet, and removes item from inventory
 	def drop(self, groups):
+		if self.rotated == True:
+			self.rotate()
 		self.picked_up = False
 		self.rect.midbottom = (self.player.rect.centerx, self.player.rect.bottom)
 		groups.inventory.remove(self)
@@ -71,6 +93,40 @@ class ItemInventory(Item):
 
 		print(f'player dropped {self.name} from index {self.index}')
 		self.index = 0
+
+	def rotate(self):
+		self.image = pygame.transform.rotate(self.image, 180)
+		self.rotated = False
+	
+class ItemGlass(ItemInventory):
+	def __init__(self, item_name, x, y, scalar, player):
+		super().__init__(item_name, x, y, scalar, player)
+	
+	# This method assumes that glass is already hitting wasp's hitbox
+	def capture(self, groups):
+		self.picked_up = False
+		self.rect.midbottom = (self.player.rect.centerx, self.player.rect.bottom)
+		self.image = pygame.transform.rotate(self.image, 180)
+		self.rotated = True
+		groups.inventory.remove(self)
+		groups.rendered.add(self)
+		groups.items.add(self)
+
+
+class ItemPaper(ItemInventory):
+	def __init__(self, item_name, x, y, scalar, player):
+		super().__init__(item_name, x, y, scalar, player)
+
+	# Method to capture wasp using paper
+	# This method assumes that wasp is already trapped with glass
+	def capture(self, groups):
+		self.picked_up = False
+		groups.inventory.remove(self)
+
+class ItemCapturedWasp(ItemInventory):
+	def __init__(self, item_name, x, y, scalar, player):
+		super().__init__(item_name, x, y, scalar, player)
+
 
 
 # Used for window items.

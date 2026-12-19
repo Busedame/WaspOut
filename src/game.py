@@ -14,7 +14,7 @@ class Game():
 		self.window_height = 480
 
 		# Window init and settings
-		self.screen = pygame.display.set_mode((self.window_width, self.window_height))
+		self.screen = pygame.display.set_mode((self.window_width, self.window_height), pygame.FULLSCREEN)
 		pygame.display.set_caption('Wasp out!')
 
 		# Initialize world
@@ -122,8 +122,10 @@ class Game():
 					if event.key == pygame.K_ESCAPE:
 						self.running = False
 				
-				### TBD: MOUSE BUTTONS ###
+				### MOUSE BUTTONS ###
 				elif event.type == pygame.MOUSEBUTTONDOWN:
+					if event.button == 1:
+						self.player.interaction = 'click'
 					if event.button == 3:
 						self.player.interaction = 'deselect'
 
@@ -149,7 +151,7 @@ class Game():
 	def update(self):
 
 		# Update collision -> 'item', 'enemy' or None
-		self.collision = self.player.check_collision()
+		self.collision = self.player.check_collision(self.camera)
 
 		# Move the player
 		if self.player.moving_down or self.player.moving_up \
@@ -164,7 +166,8 @@ class Game():
 		self.camera.move()
 
 		# Move the enemy and synchronize sound
-		self.enemy.move()
+		if self.enemy.can_move:
+			self.enemy.move()
 		self.enemy.adjust_idle_sound(self.player)
 
 	# Game render current state

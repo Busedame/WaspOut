@@ -1,7 +1,7 @@
 import pygame
 from object_groups import ObjectGroups
 from animation import Animation
-from item import ItemInventory, ItemWindow
+from item import ItemInventory, ItemWindow, ItemCapturedWasp
 import string
 import random
 from sound import Sound
@@ -9,9 +9,13 @@ import math
 
 # Player class
 class Player(pygame.sprite.Sprite):
+
+	# These are assigned in object_groups.py
 	inventory: pygame.sprite.Group
 	groups: ObjectGroups
 	sprites: pygame.sprite.Group
+	glass: pygame.sprite.Sprite
+	paper: pygame.sprite.Sprite
 
 	#
 	# ///// PLAYER INIT //////
@@ -48,13 +52,16 @@ class Player(pygame.sprite.Sprite):
 
 		# Interactions
 		self.interaction = None
-		self.enemy_captured = False
+		self.enemy_captured = None
 
 		# How many enemies are captured
 		self.score = 0
 
 		# Selected item from inventory
 		self.selected_item = None
+
+		# Captured wasp item
+		self.captured_wasp_item = None
 
 	#
 	# ///// PLAYER RENDER //////
@@ -131,26 +138,51 @@ class Player(pygame.sprite.Sprite):
 	#
 
 	# Checks if player is colliding with an enemy or an item
-	def check_collision(self):
+	def check_collision(self, camera):
 
-		# Check for enemy collision
-		enemy = self.check_enemy_collision(self.groups.enemies)
+		# Check for enemy collision with cursor position
+		enemy = self.check_mouse_collision(self.groups.enemies, camera)
+
+		# If there is enemy collision with cursor position
 		if enemy:
-			if self.item_exists_in_inventory('glass') and self.item_exists_in_inventory('paper'):
-				self.sprites.interact_box.action(self, 'capture', enemy)
-				return enemy
+			# If an item is currently selected from inventory
+			if self.selected_item is not None:
+				# If item is glass, then change cursor to "collision image", giving a glowing effect.
+				if self.selected_item.name == 'glass':
+					self.selected_item.collision_with_enemy()
+				# If item is paper, then change cursor to "collision image", giving a glowing effect.
+				# This should only work if enemy is currently captured with a glass.
+				elif self.selected_item.name == 'paper':
+					if not self.item_exists_in_inventory('glass') and self.enemy_captured is not None:
+						self.selected_item.collision_with_enemy()
+			return enemy
 
-		# Check for item collision
+		# If no enemy collision, but an item is selected from inventory, make the cursor to default item cursor (removing glowing effect).
+		else:
+			if self.selected_item is not None:
+				self.selected_item.select_from_inventory()
+
+		# Check for window collision with mouse position
+		item = self.check_mouse_collision(self.groups.items, camera)
+	
+		if item:
+			if isinstance(item, ItemWindow):
+				if self.selected_item is not None:
+					if self.selected_item.name is 'captured_wasp' and item.opened:
+						self.selected_item.collision_with_enemy()
+						return item
+			else:
+				if self.selected_item is not None:
+					self.selected_item.select_from_inventory()	
+
+		# Check for item collision with player position (for picking up items).
 		item = self.check_item_collision(self.groups.items)
 
 		if item:
 
-			# Check for inventory item collision
 			if isinstance(item, ItemInventory):
 				self.sprites.interact_box.action(self, 'pick up', item)
 				return item
-	
-			# Check for window collision
 			elif isinstance(item, ItemWindow):
 				self.sprites.interact_box.action(self, 'window', item)
 				return item
@@ -187,11 +219,28 @@ class Player(pygame.sprite.Sprite):
 	
 	# Checks if player is colliding with an enemy
 	# If multiple, returns first one
-	def check_enemy_collision(self, enemies):
-		enemy = pygame.sprite.spritecollide(self, enemies, False)
-		if not enemy:
-			return None
-		return enemy[0]
+	#def check_enemy_collision(self, enemies):
+	#	enemy = pygame.sprite.spritecollide(self, enemies, False)
+	#	if not enemy:
+	#		return None
+	#	return enemy[0]
+
+	# Checks if enemy is in range of player (150 pixels close to each other)
+	def check_obj_in_range(self, obj):
+		distance = pygame.math.Vector2(self.rect.center).distance_to(obj.rect.center)
+		if distance <= 150:
+			return True
+		return False
+	
+	# Checks if mouse cursor collides with enemy AND enemy is in range of player
+	def check_mouse_collision(self, objs, camera):
+		pos = pygame.mouse.get_pos()
+		pos_x = pos[0] + camera.offset_x
+		pos_y = pos[1] + camera.offset_y
+		for obj in objs:
+			if obj.rect.collidepoint((pos_x, pos_y)) and self.check_obj_in_range(obj):
+				return obj
+		return None
 
 
 	#
@@ -206,7 +255,6 @@ class Player(pygame.sprite.Sprite):
 		# Select an item from inventory
 		if isinstance(self.interaction, int):
 			for item in self.inventory:
-				print(item.index)
 				if item.index == self.interaction and isinstance(item, ItemInventory):
 					item.select_from_inventory()
 					self.selected_item = item
@@ -217,6 +265,39 @@ class Player(pygame.sprite.Sprite):
 				return
 			self.selected_item.deselect_from_inventory()
 			self.selected_item = None
+		
+		elif self.interaction == 'click':
+			if isinstance(target, Enemy):
+				#if not self.item_exists_in_inventory('glass') \
+				#or not self.item_exists_in_inventory('paper'):
+				#	print('OUCH!')
+				#	return
+				
+				if self.selected_item:
+					if self.selected_item.name == 'glass':
+						target.action('capture_with_glass', self.groups, self)
+						self.glass.action('capture', self.groups)
+						self.enemy_captured = target
+						self.selected_item.deselect_from_inventory()
+						self.selected_item = None
+					
+					elif self.selected_item.name == 'paper' and self.enemy_captured is not None:
+						self.selected_item.action('capture', self.groups)
+						self.captured_wasp_item = ItemCapturedWasp('captured_wasp', self.glass.rect.centerx, self.glass.rect.centery, 1, self)
+						self.replace_with_captured_image()
+						self.selected_item.deselect_from_inventory()
+						self.selected_item = None
+						self.glass.rotate()
+						target.action('capture_with_paper', self.groups, self)
+					
+			elif isinstance(target, ItemWindow):
+				if self.selected_item:
+					if self.selected_item.name == 'captured_wasp' and target.opened:
+						self.enemy_captured.action('release_through_window', self.groups, self)
+						self.remove_captured_image()
+						return
+						
+
 
 		# interact == pick up, capture, open/close window
 		elif self.interaction == 'interact':
@@ -226,15 +307,22 @@ class Player(pygame.sprite.Sprite):
 
 			elif isinstance(target, ItemInventory):
 				target.action('pick up', self.groups)
+				if target.name == 'glass' and self.enemy_captured is not None:
+					self.enemy_captured.action('release_from_glass', self.groups, self)
+					self.enemy_captured = None
+				elif target.name == 'captured_wasp':
+					self.enemy_captured.in_inventory = True
+					
 			
-			elif isinstance(target, Enemy):
-				if not self.item_exists_in_inventory('glass') \
-				or not self.item_exists_in_inventory('paper'):
-					print('OUCH!')
-					return
+			#elif isinstance(target, Enemy):
+			#	if not self.item_exists_in_inventory('glass') \
+			#	or not self.item_exists_in_inventory('paper'):
+			#		print('OUCH!')
+			#		return
 
-				target.action('capture', self.groups)
-				self.enemy_captured = True
+			#	target.action('capture', self.groups, self)
+			#	self.get_item_from_inventory('glass').action('capture', self.groups)
+			#	self.enemy_captured = True
 
 			else:
 				return
@@ -247,7 +335,7 @@ class Player(pygame.sprite.Sprite):
 
 					if isinstance(sprite, Enemy):
 						sprite.action('release', self)
-						self.enemy_captured = False
+						self.enemy_captured = None
 						return
 
 			for sprite in self.inventory:
@@ -263,6 +351,20 @@ class Player(pygame.sprite.Sprite):
 	# ///// HELPER FUNCTIONS //////
 	#
 
+	def replace_with_captured_image(self):
+		self.groups.rendered.remove(self.glass, self.paper)
+		self.groups.items.remove(self.glass, self.paper)
+		self.groups.items.add(self.captured_wasp_item)
+		self.groups.rendered.add(self.captured_wasp_item)
+	
+	def remove_captured_image(self):
+		self.inventory.remove(self.captured_wasp_item)
+		self.captured_wasp_item.deselect_from_inventory()
+		self.selected_item = None
+		self.captured_wasp_item = None
+		self.enemy_captured = None
+		self.inventory.add(self.glass, self.paper)
+
 	# Checks if name exists in inventory, return boolean
 	def item_exists_in_inventory(self, name: string):
 		for sprite in self.inventory:
@@ -275,6 +377,12 @@ class Player(pygame.sprite.Sprite):
 		if self.rect.y == self.min_y or self.rect.y == self.max_y:
 			return False
 		return True
+	
+	def get_item_from_inventory(self, name: string):
+		for sprite in self.inventory:
+			if sprite.name == name:
+				return sprite
+		return None
 
 
 # Enemy class
@@ -327,13 +435,16 @@ class Enemy(pygame.sprite.Sprite):
 		# Start position and velocity
 		self.pos = pygame.math.Vector2(self.rect.center) # Start position stored in a Vector2
 		self.velocity = pygame.math.Vector2(self.speed, 0).rotate(random.uniform(0, 360)) # Speed and direction (direction initialized to random angle)
+
+		self.can_move = True
+		self.in_inventory = False
 	
 	#
 	# ///// ENEMY RENDER //////
 	#
 
 	def draw(self, screen, camera):
-		if not self.captured:
+		if not self.in_inventory:
 			self.animate_move.update()
 			screen.blit(self.animate_move.img, (self.rect.x - camera.offset_x, self.rect.y - camera.offset_y))
 
@@ -385,48 +496,77 @@ class Enemy(pygame.sprite.Sprite):
 
 		self.rect.center = (round(self.pos.x), round(self.pos.y))
 
+	def recalculate_velocity(self):
+		self.speed += 1
+		self.velocity = pygame.math.Vector2(self.speed, 0).rotate(random.uniform(0, 360)) # Speed and direction (direction initialized to random angle)
+	
 	# Calls correct action
-	def action(self, action_type, groups):
-		if action_type == 'capture':
-			self.capture(groups)
+	def action(self, action_type, groups, player):
+		if action_type == 'capture_with_glass':
+			self.capture_with_glass(groups, player)
+		
+		elif action_type == 'capture_with_paper':
+			self.capture_with_paper(groups)
+		
+		elif action_type == 'release_from_glass':
+			self.release_from_glass(groups)
 
-		elif action_type == 'release':
-			self.release(groups)
+		elif action_type == 'release_through_window':
+			self.release_through_window(player)
 
 	# Handles when enemy is captured
-	def capture(self, groups):
+	def capture_with_glass(self, groups, player):
 
 		# Debug print
 		print(f'player captured {self.name}')
 
 		# Update enemy state
 		self.captured = True
+		self.can_move = False
+		self.pos.x = player.rect.centerx + 5
+		self.pos.y = player.rect.bottom + 2
+		self.rect.midbottom = (self.pos.x, self.pos.y)
 		
 		# Add to inventory
-		groups.inventory.add(self)
+		#groups.inventory.add(self)
 
 		# Remove from groups
-		groups.rendered.remove(self)
-		groups.enemies.remove(self) # Needs to change at some point =)
+		#groups.rendered.remove(self)
+		#groups.enemies.remove(self) # Needs to change at some point =)
 
 		# Temp sound
 		self.idle_sound.stop()
 		self.captured_sound.play(-1)
 	
+	def release_from_glass(self, groups):
+		self.captured = False
+		self.can_move = True
+		self.recalculate_velocity()
+
+		self.captured_sound.stop()
+		self.idle_sound.play(-1)
+	
+	def capture_with_paper(self, groups):
+		groups.rendered.remove(self)
+		groups.rendered.add(self)
+
 	# Handles when enemy is released through window
-	def release(self, player):
+	def release_through_window(self, player):
 
 		# Debug print
 		print(f'player released {self.name}')
 
 		# Remove from inventory
-		player.groups.inventory.remove(self)
+		#player.groups.inventory.remove(self)
+
+		self.in_inventory = False
 
 		# Respawn
 		self.rect.center = (random.choice(self.enemy_x_locations), random.choice(self.enemy_y_locations))
 
 		# Update enemy state
 		self.captured = False
+		self.can_move = True
 
 		# Re-add to groups
 		player.groups.rendered.add(self)

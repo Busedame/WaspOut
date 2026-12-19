@@ -1,5 +1,6 @@
 import pygame
 from sprite import Sprite
+from entity import Enemy
 
 class UI(Sprite):
 	def __init__(self, background, x, y, scalar):
@@ -83,33 +84,29 @@ class UIInteractionBox(UI):
 
 	# Interaction box action
 	def action(self, player, action_type, target):
+
+		# Position the interaction box next to player
 		self.rect.x = player.rect.x + player.rect.w # Set the background rect
 		self.rect.y = player.rect.y # Set the background rect
 
+		# For picking up an item
 		if action_type == 'pick up':
 			self.pick_up(player, target)
-		elif action_type == 'capture':
-			self.capture(player, target)
+		# For opening/closing a window
 		elif action_type == 'window':
 			self.window(player, target)
 
-	# Interaction box -> handle pick up item
+	# Interaction box -> handle pick up item.
 	def pick_up(self, player, item):
 		if not item.picked_up:
 			self.text = self.text_font.render(f'pick up {item.name}: e', True, (255, 255, 255))
 		else:
 			self.text = None
 
-	# Interaction box -> handle capture enemy
-	def capture(self, player, enemy):
-		self.text = self.text_font.render(f'capture wasp: e', True, (255, 255, 255))
-
-	# Interaction box -> handle open or close window, or release enemy through window
+	# Interaction box -> handle open or close window.
 	def window(self, player, target):
 		if not target.opened:
 			self.text = self.text_font.render(f'open {target.name}: e', True, (255, 255, 255))
-		elif target.opened and player.enemy_captured:
-			self.text = self.text_font.render(f'release wasp: r', True, (255, 255, 255))
 		else:
 			self.text = self.text_font.render(f'close {target.name}: e', True, (255, 255, 255))
 
