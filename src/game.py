@@ -4,18 +4,22 @@ from object_groups import ObjectGroups
 from camera import Camera
 from debug import debug
 from item import ItemLadder
+from entity import Enemy
 
 DEBUG = False
 
 class Game():
-	def __init__(self):
+	def __init__(self, window_width, window_height, screen, restart):
 		# Window width and height
-		self.window_width = 640
-		self.window_height = 480
+		self.window_width = window_width
+		self.window_height = window_height
 
 		# Window init and settings
-		self.screen = pygame.display.set_mode((self.window_width, self.window_height), pygame.FULLSCREEN)
+		self.screen = screen
 		pygame.display.set_caption('Wasp out!')
+
+		# Reset cursor
+		pygame.mouse.set_cursor(pygame.cursors.Cursor())
 
 		# Initialize world
 		self.entities = Entities(self.window_width, self.window_height)
@@ -35,14 +39,26 @@ class Game():
 		self.collision = None # item, enemy or None
 
 		# Loop booleans
-		self.intro = True
+		if not restart:
+			self.intro = True
+		else:
+			self.intro = False
 		self.running = True
-		self.outro = True
 
 		# Framerate calculation
 		self.dt = 0
 		self.clock = pygame.time.Clock()
 
+		# Keep track of which level game is currently on
+		self.level = 1
+
+	def run(self):
+		self.intro_loop()
+
+		if not self.running:
+			return "quit"
+
+		return self.main_loop()
 
 	# Temp game intro loop
 	def intro_loop(self):
@@ -79,8 +95,16 @@ class Game():
 			# Check for events
 			for event in pygame.event.get():
 
+				# Will need a way to reset game.
+				#if not self.player.alive:
+				#	self.reset()
+				#	self.level = 1
+
 				if event.type == pygame.QUIT:
 					self.running = False
+
+				elif event.type == self.sprites.timer.event:
+					self.sprites.timer.update()
 		
 				# Player actions
 				if event.type == pygame.KEYDOWN:
@@ -147,9 +171,14 @@ class Game():
 			# Get delta time
 			self.dt = self.clock.tick(60) / 1000
 
+			if self.sprites.timer.counter == 0:
+				return "restart"
+
 			if DEBUG:
 				debug(self.entities, self.sprites, self.camera)
 				print(self.sprites.inventory.print_items())
+		
+		return "quit"
 
 	# Game update current state
 	def update(self):
@@ -170,9 +199,14 @@ class Game():
 		self.camera.move()
 
 		# Move the enemy and synchronize sound
-		if self.enemy.can_move:
-			self.enemy.move()
-		self.enemy.adjust_idle_sound(self.player)
+		for enemy in self.groups.enemies:
+			if enemy.can_move:
+				enemy.move()
+			enemy.adjust_sound_volume(self.player)
+		
+		# Spawns a shitload of new wasps
+		#new_enemy = Enemy('Enemy', 175, 200, 1, 10)
+		#self.groups.enemies.add(new_enemy)
 
 	# Game render current state
 	def render(self):
@@ -181,7 +215,8 @@ class Game():
 		self.groups.draw(self.screen, self.camera, self.groups.rendered)
 
 		# Draw the enemy
-		self.enemy.draw(self.screen, self.camera)
+		for enemy in self.groups.enemies:
+			enemy.draw(self.screen, self.camera)
 
 		# Draw the player
 		self.player.draw(self.screen, self.camera)
@@ -189,13 +224,16 @@ class Game():
 		# Draw the score
 		self.sprites.score.draw(self.screen)
 
+		# Draw the timer
+		self.sprites.timer.draw(self.screen)
+
 		# Draw interact_box if any
 		if self.collision:
 			self.sprites.interact_box.draw(self.screen, self.camera)
 
 		# Draw inventory
 		self.sprites.inventory.draw(self.screen)
-
+		
 		# Render all images
 		pygame.display.flip()
 

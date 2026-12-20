@@ -146,4 +146,20 @@ Level 2:
 En veps som flyr sykt fort og ikke liker brus - man må spraye den med vannflaske
 
 Level 3:
+MANGE veps har spawnet, man må åpne garderobeskapet -> ta på en blomsterkjole så alle vepsene følger etter - og så kaste den ut av vinduet.
 
+Det er en timer så man blir stukket om man ikke finner ut av det raskt nok (kan kalkuleres ved å sjekke worst possible case, at vepsen er helt til høyre i verden).
+
+Enemy wasp class:
+- Base class
+- Glass/papir veps
+- Veps som liker søtsaker (den følger etter cursor, som er en brusflaske, og så må man lede den til vinduet).
+- MANGE veps som spawner, man må ta på blomsterkjole og kaste den ut av vinduet
+- Kanskje siste level er at det er vepsebol bak dusjforhenget.
+Og da er løsningen å se i avisa etter ny leilighet, og flytte en annen plass.
+Annonsen dekker hele skjermen, og det står "veldig fin leilighet leies ut. Gode lysforhold, nyoppusset, og ingen veps!".
+Og slik slutter spillet.
+
+To ting å fikse:
+- Kanskje separere mouse interactions fra keyboard interactions - så det ikke er bugs med å trykke samtidig som man kan plukke opp noe.
+- 

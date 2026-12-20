@@ -75,8 +75,38 @@ class UIScore(UI):
 	def draw(self, screen):
 		#screen.blit(self.image, (self.rect.x, self.rect.y))
 		self.text = self.text_font.render(f'Wasps removed: {self.player.score}', True, self.color)
-		screen.blit(self.text, (0, 0))
+		rect = self.text.get_rect(topleft=(10, 10))
+		screen.blit(self.text, rect)
+
+class UITimer(UI):
+	def __init__(self, background, x, y, scalar):
+
+		super().__init__(background, x, y, scalar)
+		# Initialize font module
+		pygame.font.init()
+
+		# Text
+		self.font = pygame.font.SysFont("Arial", 40, True)
+		self.counter = 200
+		self.color = (238, 170, 0)
+		self.color_danger = (255, 0, 0)
+		self.text = self.font.render(str(self.counter), True, self.color)
+
+		# Event
+		self.event = pygame.USEREVENT+1
+		pygame.time.set_timer(self.event, 1000)
 	
+	def update(self):
+		self.counter -= 1
+		if self.counter <= 5:
+			self.color = self.color_danger
+		self.text = self.font.render(str(self.counter), True, self.color)
+		if self.counter == 0:
+			pygame.time.set_timer(self.event, 0)   
+	
+	def draw(self, screen):
+		rect = self.text.get_rect(topright=(screen.get_width() - 10, 10))
+		screen.blit(self.text, rect)
 
 class UIInteractionBox(UI):
 	def __init__(self, background, x, y, scalar):

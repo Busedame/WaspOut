@@ -153,16 +153,20 @@ class Player(pygame.sprite.Sprite):
 
 		# If there is enemy collision with cursor position
 		if enemy:
+
 			# If an item is currently selected from inventory
 			if self.selected_item is not None:
+
 				# If item is glass, then change cursor to "collision image", giving a glowing effect.
 				if self.selected_item.name == 'glass':
 					self.selected_item.collision_with_enemy()
+
 				# If item is paper, then change cursor to "collision image", giving a glowing effect.
-				# This should only work if enemy is currently captured with a glass.
+				# This should only work if enemy is currently captured with a glass on the floor.
 				elif self.selected_item.name == 'paper':
 					if not self.item_exists_in_inventory('glass') and self.enemy_captured is not None:
 						self.selected_item.collision_with_enemy()
+			
 				return enemy
 
 		# If no enemy collision, but an item is selected from inventory, make the cursor to default item cursor (removing glowing effect).
@@ -292,7 +296,6 @@ class Player(pygame.sprite.Sprite):
 						self.selected_item.deselect_from_inventory()
 						self.selected_item = None
 						self.glass.rotate()
-						target.action('capture_with_paper', self.groups, self)
 					
 			elif isinstance(target, ItemWindow):
 				if self.selected_item:
@@ -316,8 +319,8 @@ class Player(pygame.sprite.Sprite):
 					self.enemy_captured = None
 				elif target.name == 'captured_wasp':
 					self.enemy_captured.in_inventory = True
-					
-			
+
+
 			#elif isinstance(target, Enemy):
 			#	if not self.item_exists_in_inventory('glass') \
 			#	or not self.item_exists_in_inventory('paper'):
@@ -457,8 +460,8 @@ class Enemy(pygame.sprite.Sprite):
 	#
 
 	# Adjusts the volume of wasp idle sound, depending on how close it is to player.
-	def adjust_idle_sound(self, player):
-		if self.captured:
+	def adjust_sound_volume(self, player):
+		if self.captured and self.in_inventory:
 			return
 
 		max_distance_x = 600.0
@@ -479,8 +482,10 @@ class Enemy(pygame.sprite.Sprite):
 		if player.rect.y != player.max_y and normalized_distance <= 1.0:
 			volume = 1.0 - normalized_distance
 			self.idle_sound.set_volume(volume)
+			self.captured_sound.set_volume(volume)
 		else:
 			self.idle_sound.set_volume(0.0)
+			self.captured_sound.set_volume(0.0)
 
 	# Moving algorithm to move wasp semi-random.
 	def move(self):
@@ -508,9 +513,6 @@ class Enemy(pygame.sprite.Sprite):
 	def action(self, action_type, groups, player):
 		if action_type == 'capture_with_glass':
 			self.capture_with_glass(groups, player)
-		
-		elif action_type == 'capture_with_paper':
-			self.capture_with_paper(groups)
 		
 		elif action_type == 'release_from_glass':
 			self.release_from_glass(groups)
@@ -550,9 +552,10 @@ class Enemy(pygame.sprite.Sprite):
 		self.captured_sound.stop()
 		self.idle_sound.play(-1)
 	
-	def capture_with_paper(self, groups):
-		groups.rendered.remove(self)
-		groups.rendered.add(self)
+	# Silly workaround to make the wasp animation stay in the foreground when capturing with paper.
+	#def capture_with_paper(self, groups):
+	#	groups.rendered.remove(self)
+	#	groups.rendered.add(self)
 
 	# Handles when enemy is released through window
 	def release_through_window(self, player):
@@ -572,8 +575,8 @@ class Enemy(pygame.sprite.Sprite):
 		self.captured = False
 		self.can_move = True
 
-		# Re-add to groups
-		player.groups.rendered.add(self)
+		# Re-add to enemies group
+		#player.groups.rendered.remove(self)
 		player.groups.enemies.add(self)
 
 		# Change sound

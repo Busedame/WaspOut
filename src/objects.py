@@ -3,7 +3,7 @@ from entity import Player, Enemy
 from background import Background
 from props import Prop
 from item import ItemInventory, ItemWindow, ItemLadder, Item, ItemGlass, ItemPaper, ItemCapturedWasp
-from ui import UIInteractionBox, UIInventory, UIScore
+from ui import UIInteractionBox, UIInventory, UIScore, UITimer
 
 # Every entity (player, enemy) in the world and their initial position is here.
 class Entities:
@@ -52,6 +52,7 @@ class Sprites:
 		self.interact_box = UIInteractionBox('interact_box', 0, 0, 1)
 		self.inventory = UIInventory('inventory_slot', window_width - 15, window_height - 15, 1)
 		self.score = UIScore('scoreboard', 90, 10, 1, player)
+		self.timer = UITimer('scoreboard', 90, 10, 1)
 
 		# Inventory items
 		#self.cup = ItemInventory('cup', 1250, 760, 1, player)

@@ -2,14 +2,24 @@ import pygame
 from debug import debug
 from game import Game
 
-# Creates game object
-game = Game()
+# Window width and height
+window_width = 640
+window_height = 480
 
-# Starts game intro
-game.intro_loop()
+# Window init and settings
+screen = pygame.display.set_mode((window_width, window_height))
+pygame.display.set_caption('Wasp out!')
+result = None
 
-# Starts game
-game.main_loop()
+# This loop is running as long as game is not quit.
+# Upon restart (for now, only when time runs out), a new game object is created and everything is initialized from beginning.
+while True:
+	# Creates new game object
+	game = Game(window_width, window_height, screen, result)
+	result = game.run()
+
+	if result != "restart":
+		break
 
 # Quits pygame module
 pygame.quit()
