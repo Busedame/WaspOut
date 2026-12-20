@@ -35,6 +35,7 @@ class Player(pygame.sprite.Sprite):
 		self.rect = self.animate_idle.img.get_rect()
 		self.rect.center = (x, y)
 		self.speed = speed
+		self.pos = pygame.math.Vector2(self.rect.center) # Start position stored in a Vector2
 
 		# y coordinates restrictions
 		# Unless player is in ladder, it can ONLY move sideways if it is one of these two y values.
@@ -139,6 +140,8 @@ class Player(pygame.sprite.Sprite):
 			
 			self.rect.y += dy * self.y_direction # Velocity
 			self.rect.y = max(self.min_y, min(self.rect.y, self.max_y))
+
+		self.pos = pygame.math.Vector2(self.rect.center) # Start position stored in a Vector2
 
 
 	#
@@ -391,6 +394,18 @@ class Player(pygame.sprite.Sprite):
 				return sprite
 		return None
 
+	# Checks if cursor is in range of player (150 pixels close to each other)
+	def is_cursor_in_range(self, cursor_pos):
+		distance = pygame.math.Vector2(self.pos).distance_to(cursor_pos)
+		if self.using_ladder():
+			if distance <= 50:
+				return True
+			else:
+				return False
+		if distance <= 100:
+			return True
+		return False
+
 
 # Enemy class
 class Enemy(pygame.sprite.Sprite):
@@ -415,9 +430,17 @@ class Enemy(pygame.sprite.Sprite):
 		# Image
 		self.image = self.animate_move.img
 
+		# Move boundaries
+		self.min_y_upstairs = 200
+		self.max_y_upstairs = 350
+		self.min_y_downstairs = 680
+		self.max_y_downstairs = 790
+		self.min_x = 50
+		self.max_x = 1370
+	
 		# Possible spawn locations
-		self.enemy_x_locations = range(50, 1370) # Hardset to fit into CURRENT WORLD DIMENSIONS.
-		self.enemy_y_locations = range(200, 350) # Hardset to fit into CURRENT WORLD DIMENSIONS.
+		self.enemy_x_locations = range(self.min_x, self.max_x) # Hardset to fit into CURRENT WORLD DIMENSIONS.
+		self.enemy_y_locations = range(self.min_y_upstairs, self.max_y_upstairs) # Hardset to fit into CURRENT WORLD DIMENSIONS.
 
 		# Rectangle size and speed
 		self.rect = self.animate_move.img.get_rect()
@@ -459,11 +482,29 @@ class Enemy(pygame.sprite.Sprite):
 	# ///// ENEMY ACTIONS //////
 	#
 
-	# Adjusts the volume of wasp idle sound, depending on how close it is to player.
-	def adjust_sound_volume(self, player):
-		if self.captured and self.in_inventory:
-			return
+	# Moving algorithm to move wasp semi-random.
+	def move(self):
 
+		# Rotate the move direction by a random value between -10 and 10 degrees.
+		self.velocity.rotate_ip(random.uniform(-10, 10))
+		self.pos += self.velocity
+
+		# Keep wasp inside world by changing direction at the edges.
+		if self.pos.x < self.min_x or self.pos.x > self.max_x:
+			self.velocity.x *= -1
+			self.pos.x = max(self.min_x, min(self.max_x, self.pos.x))
+
+		if self.pos.y < self.min_y_upstairs or self.pos.y > self.max_y_upstairs:
+			self.velocity.y *= -1
+			self.pos.y = max(self.min_y_upstairs, min(self.max_y_upstairs, self.pos.y))
+
+		self.rect.center = (round(self.pos.x), round(self.pos.y))
+
+	def recalculate_velocity(self):
+		self.speed += 1
+		self.velocity = pygame.math.Vector2(self.speed, 0).rotate(random.uniform(0, 360)) # Speed and direction (direction initialized to random angle)
+
+	def find_normalized_distance(self, player):
 		max_distance_x = 600.0
 		max_distance_y = 600.0
 
@@ -477,37 +518,134 @@ class Enemy(pygame.sprite.Sprite):
 			(distance_x / max_distance_x) ** 2 +
 			(distance_y / max_distance_y) ** 2
 		)
+
+		return normalized_distance
+	
+	def is_cursor_in_range(self, cursor_pos):
+		distance = pygame.math.Vector2(self.pos).distance_to(cursor_pos)
+		if distance <= 100:
+			return True
+		return False
+
+	def is_path_valid(self, player, target_position):
+		# Is cursor within x-axis bounds
+		if target_position.x > self.min_x and target_position.x < self.max_x:
+			# Is cursor within y-axis bounds
+			if target_position.y > 0 and target_position.y < 960:
+				# Is cursor close enough to player and enemy
+				if player.is_cursor_in_range(target_position) and self.is_cursor_in_range(target_position):
+					return True
+				else:
+					return False
+			else:
+				return False
+
+		return False
+	
+	def get_floor(self, position):
+		if position.y < 480:
+			return 'upstairs'
+		else:
+			return 'downstairs'
+
+	def find_path(self, player, target_position):
+		# Need player to check if cursor is close enough to player.
+		if not self.is_path_valid(player, target_position):
+			return None
+		
+		enemy_floor = self.get_floor(self.pos)
+		cursor_floor = self.get_floor(target_position)
+		
+		if enemy_floor == cursor_floor:
+			return 'floor'
+		
+		return 'ladder'
+	
+	def move_on_one_floor(self, target_position):
+
+		# Determine direction to cursor
+		direction = target_position - self.pos
+		if direction.length_squared() > 0:
+			direction = direction.normalize()
+
+		# Calculate velocity and move enemy
+		self.velocity = direction * self.speed
+		self.pos += self.velocity
+
+		# Keep wasp inside world by changing direction at the edges.
+		if self.pos.x < self.min_x or self.pos.x > self.max_x:
+			self.velocity.x *= -1
+			self.pos.x = max(self.min_x, min(self.max_x, self.pos.x))
+
+		#if self.get_floor(self.pos) == 'upstairs':
+		#	if self.pos.y < self.min_y_upstairs or self.pos.y > self.max_y_upstairs:
+		#		self.velocity.y *= -1
+		#		self.pos.y = max(self.min_y_upstairs, min(self.max_y_upstairs, self.pos.y))
+		
+		#else:
+		#	if self.pos.y < self.min_y_downstairs or self.pos.y > self.max_y_downstairs:
+		#		self.velocity.y *= -1
+		#		self.pos.y = max(self.min_y_downstairs, min(self.max_y_downstairs, self.pos.y))
+
+		self.rect.center = (round(self.pos.x), round(self.pos.y))
+
+	def move_on_ladder(self, target_position, camera):
+
+		# Determine direction to cursor
+		direction = target_position - self.pos
+		if direction.length_squared() > 0:
+			direction = direction.normalize()
+
+		# Calculate velocity and move enemy
+		self.velocity = direction * self.speed
+		self.pos += self.velocity
+
+		# Keep wasp inside world by changing direction at the edges.
+		if self.pos.x < self.min_x or self.pos.x > self.max_x:
+			self.pos.x = max(self.min_x, min(self.max_x, self.pos.x))
+
+		#if self.get_floor(self.pos) == 'upstairs':
+		#	if self.pos.y < self.min_y_upstairs or self.pos.y > self.max_y_upstairs:
+		#		self.velocity.y *= -1
+		#		self.pos.y = max(self.min_y_upstairs, min(self.max_y_upstairs, self.pos.y))
+		
+		#else:
+		#	if self.pos.y < self.min_y_downstairs or self.pos.y > self.max_y_downstairs:
+		#		self.velocity.y *= -1
+		#		self.pos.y = max(self.min_y_downstairs, min(self.max_y_downstairs, self.pos.y))
+
+		self.rect.center = (round(self.pos.x), round(self.pos.y))
+
+	
+	def follow(self, player, camera):
+		target_position = pygame.math.Vector2(pygame.mouse.get_pos())
+		target_position.x += camera.offset_x
+		target_position.y += camera.offset_y
+
+		path = self.find_path(player, target_position)
+		if not path:
+			return
+		if path == 'floor':
+			self.move_on_one_floor(target_position)
+		if path == 'ladder':
+			self.move_on_ladder(target_position, camera)
+
+	# Adjusts the volume of wasp idle sound, depending on how close it is to player.
+	def adjust_sound_volume(self, player):
+		if self.captured and self.in_inventory:
+			return
+
+		normalized_distance = self.find_normalized_distance(player)
 	
 		# If player is upstairs and close enough to wasp -> play sound at correct volume.
-		if player.rect.y != player.max_y and normalized_distance <= 1.0:
+		if player.rect.y != player.max_y and normalized_distance <= 1.0 \
+		or player.rect.y == player.max_y and normalized_distance <= 1.0 and self.rect.centery > 480:
 			volume = 1.0 - normalized_distance
 			self.idle_sound.set_volume(volume)
 			self.captured_sound.set_volume(volume)
 		else:
 			self.idle_sound.set_volume(0.0)
 			self.captured_sound.set_volume(0.0)
-
-	# Moving algorithm to move wasp semi-random.
-	def move(self):
-
-		# Rotate the move direction by a random value between -10 and 10 degrees.
-		self.velocity.rotate_ip(random.uniform(-10, 10))
-		self.pos += self.velocity
-
-		# Keep wasp inside world by changing direction at the edges.
-		if self.pos.x < 50 or self.pos.x > 1370:
-			self.velocity.x *= -1
-			self.pos.x = max(50, min(1370, self.pos.x))
-
-		if self.pos.y < 100 or self.pos.y > 350:
-			self.velocity.y *= -1
-			self.pos.y = max(100, min(350, self.pos.y))
-
-		self.rect.center = (round(self.pos.x), round(self.pos.y))
-
-	def recalculate_velocity(self):
-		self.speed += 1
-		self.velocity = pygame.math.Vector2(self.speed, 0).rotate(random.uniform(0, 360)) # Speed and direction (direction initialized to random angle)
 	
 	# Calls correct action
 	def action(self, action_type, groups, player):
@@ -570,6 +708,7 @@ class Enemy(pygame.sprite.Sprite):
 
 		# Respawn
 		self.rect.center = (random.choice(self.enemy_x_locations), random.choice(self.enemy_y_locations))
+		self.pos = pygame.math.Vector2(self.rect.center)
 
 		# Update enemy state
 		self.captured = False

@@ -153,11 +153,15 @@ Det er en timer så man blir stukket om man ikke finner ut av det raskt nok (kan
 Enemy wasp class:
 - Base class
 - Glass/papir veps
-- Veps som liker søtsaker (den følger etter cursor, som er en brusflaske, og så må man lede den til vinduet).
-- MANGE veps som spawner, man må ta på blomsterkjole og kaste den ut av vinduet
-- Kanskje siste level er at det er vepsebol bak dusjforhenget.
+- Tre veps som liker søtsaker. Det er plutselig brus i kjøleskapet. Man må ta den ut, og vepser følger etter cursor, som er en brusflaske, og så må man lede den til vinduet.
+- 20 veps som spawner, man må ta på blomsterkjole og kaste den ut av vinduet (de følger etter blomsterkjolen).
+- 1 veps som spawner. Vinduet er ødelagt. Man må flytte fotografiet nede med musa til siden, og ta vepsen ut av hullet.
+- Kanskje siste level er at det er vepsebol bak dusjforhenget. Hvis man åpner dusjforhenget blir man angrepet, og da dør man og må starte på nytt.
 Og da er løsningen å se i avisa etter ny leilighet, og flytte en annen plass.
 Annonsen dekker hele skjermen, og det står "veldig fin leilighet leies ut. Gode lysforhold, nyoppusset, og ingen veps!".
+Det er en option å "flytte bort" eller "bli i leiligheten".
+Om man blir i leiligheten skjer ingenting.
+Om man flytter bort, så er spillet ferdig.
 Og slik slutter spillet.
 
 To ting å fikse:

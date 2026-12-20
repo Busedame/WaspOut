@@ -49,6 +49,9 @@ class Game():
 		# Keep track of which level game is currently on
 		self.level = 1
 
+		# Enemy count -> just for testing
+		self.enemy_count = 1
+
 	def run(self):
 		self.intro_loop()
 
@@ -202,11 +205,14 @@ class Game():
 		for enemy in self.groups.enemies:
 			if enemy.can_move:
 				enemy.move()
+				#enemy.follow(self.player, self.camera)
 			enemy.adjust_sound_volume(self.player)
 		
-		# Spawns a shitload of new wasps
-		#new_enemy = Enemy('Enemy', 175, 200, 1, 10)
-		#self.groups.enemies.add(new_enemy)
+		# Spawns many new wasps :OOO
+		#if self.enemy_count < 20:
+		#	new_enemy = Enemy('Enemy', 175, 200, 1, 10)
+		#	self.groups.enemies.add(new_enemy)
+		#	self.enemy_count +=1
 
 	# Game render current state
 	def render(self):
