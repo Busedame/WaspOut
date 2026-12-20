@@ -18,9 +18,6 @@ class Game():
 		self.screen = screen
 		pygame.display.set_caption('Wasp out!')
 
-		# Reset cursor
-		pygame.mouse.set_cursor(pygame.cursors.Cursor())
-
 		# Initialize world
 		self.entities = Entities(self.window_width, self.window_height)
 		self.sprites = Sprites(self.window_width, self.window_height, self.entities.player)
@@ -172,7 +169,10 @@ class Game():
 			self.dt = self.clock.tick(60) / 1000
 
 			if self.sprites.timer.counter == 0:
-				return "restart"
+				restart = self.restart()
+				if restart:
+					return "restart"
+				return "quit"
 
 			if DEBUG:
 				debug(self.entities, self.sprites, self.camera)
@@ -239,3 +239,12 @@ class Game():
 
 		if self.player.interaction:
 			self.player.interaction = None
+	
+	def restart(self):
+		# Reset cursor
+		pygame.mouse.set_cursor(pygame.cursors.Cursor())
+		
+		# Stop all playing sounds
+		pygame.mixer.stop()
+
+		return True
