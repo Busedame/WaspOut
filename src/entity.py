@@ -183,7 +183,7 @@ class Player(pygame.sprite.Sprite):
 		if item:
 			if isinstance(item, ItemWindow):
 				if self.selected_item is not None:
-					if self.selected_item.name is 'captured_wasp' and item.opened:
+					if self.selected_item.name == 'captured_wasp' and item.opened:
 						self.selected_item.collision_with_enemy()
 						return item
 			else:
@@ -430,22 +430,25 @@ class Enemy(pygame.sprite.Sprite):
 		# Image
 		self.image = self.animate_move.img
 
+		# Rectangle size and speed
+		self.rect = self.animate_move.img.get_rect()
+		self.speed = speed
+
 		# Move boundaries
 		self.min_y_upstairs = 200
 		self.max_y_upstairs = 350
 		self.min_y_downstairs = 680
 		self.max_y_downstairs = 790
-		self.min_x = 50
-		self.max_x = 1370
-	
-		# Possible spawn locations
-		self.enemy_x_locations = range(self.min_x, self.max_x) # Hardset to fit into CURRENT WORLD DIMENSIONS.
-		self.enemy_y_locations = range(self.min_y_upstairs, self.max_y_upstairs) # Hardset to fit into CURRENT WORLD DIMENSIONS.
+		self.min_x = int(self.rect.w / 2)
+		self.max_x_upstairs = int(1520 - (self.rect.w / 2)) # World size upstairs == 1520
+		self.max_x_downstairs = int(1920 - (self.rect.w / 2)) # World size downstairs == 1920
 
-		# Rectangle size and speed
-		self.rect = self.animate_move.img.get_rect()
+		# Possible spawn locations
+		self.enemy_x_locations = range(self.min_x, self.max_x_upstairs) # Hardset to fit into CURRENT WORLD DIMENSIONS.
+		self.enemy_y_locations = range(self.min_y_upstairs, self.max_y_upstairs) # Hardset to fit into CURRENT WORLD DIMENSIONS.
+		
+		# Initial spawn location
 		self.rect.center = (random.choice(self.enemy_x_locations), random.choice(self.enemy_y_locations)) # Spawn point
-		self.speed = speed
 
 		# Enemy name -> increments by 1 per enemy
 		self.name = f"{char_type}_{Enemy.enemy_count}"
@@ -489,10 +492,12 @@ class Enemy(pygame.sprite.Sprite):
 		self.velocity.rotate_ip(random.uniform(-10, 10))
 		self.pos += self.velocity
 
+		print('Wasp location: ', self.pos)
+
 		# Keep wasp inside world by changing direction at the edges.
-		if self.pos.x < self.min_x or self.pos.x > self.max_x:
+		if self.pos.x < self.min_x or self.pos.x > self.max_x_upstairs:
 			self.velocity.x *= -1
-			self.pos.x = max(self.min_x, min(self.max_x, self.pos.x))
+			self.pos.x = max(self.min_x, min(self.max_x_upstairs, self.pos.x))
 
 		if self.pos.y < self.min_y_upstairs or self.pos.y > self.max_y_upstairs:
 			self.velocity.y *= -1
@@ -529,7 +534,7 @@ class Enemy(pygame.sprite.Sprite):
 
 	def is_path_valid(self, player, target_position):
 		# Is cursor within x-axis bounds
-		if target_position.x > self.min_x and target_position.x < self.max_x:
+		if target_position.x > self.min_x and target_position.x < self.max_x_downstairs:
 			# Is cursor within y-axis bounds
 			if target_position.y > 0 and target_position.y < 960:
 				# Is cursor close enough to player and enemy
@@ -557,11 +562,14 @@ class Enemy(pygame.sprite.Sprite):
 		cursor_floor = self.get_floor(target_position)
 		
 		if enemy_floor == cursor_floor:
-			return 'floor'
+			if enemy_floor == 'upstairs':
+				return 'upstairs'
+			else:
+				return 'downstairs'
 		
 		return 'ladder'
 	
-	def move_on_one_floor(self, target_position):
+	def move_on_one_floor(self, target_position, floor):
 
 		# Determine direction to cursor
 		direction = target_position - self.pos
@@ -573,9 +581,14 @@ class Enemy(pygame.sprite.Sprite):
 		self.pos += self.velocity
 
 		# Keep wasp inside world by changing direction at the edges.
-		if self.pos.x < self.min_x or self.pos.x > self.max_x:
-			self.velocity.x *= -1
-			self.pos.x = max(self.min_x, min(self.max_x, self.pos.x))
+		if floor == 'upstairs':
+			if self.pos.x < self.min_x or self.pos.x > self.max_x_upstairs:
+				self.velocity.x *= -1
+				self.pos.x = max(self.min_x, min(self.max_x_upstairs, self.pos.x))
+		else:
+			if self.pos.x < self.min_x or self.pos.x > self.max_x_downstairs:
+				self.velocity.x *= -1
+				self.pos.x = max(self.min_x, min(self.max_x_downstairs, self.pos.x))
 
 		#if self.get_floor(self.pos) == 'upstairs':
 		#	if self.pos.y < self.min_y_upstairs or self.pos.y > self.max_y_upstairs:
@@ -601,8 +614,8 @@ class Enemy(pygame.sprite.Sprite):
 		self.pos += self.velocity
 
 		# Keep wasp inside world by changing direction at the edges.
-		if self.pos.x < self.min_x or self.pos.x > self.max_x:
-			self.pos.x = max(self.min_x, min(self.max_x, self.pos.x))
+		if self.pos.x < self.min_x or self.pos.x > self.max_x_downstairs:
+			self.pos.x = max(self.min_x, min(self.max_x_downstairs, self.pos.x))
 
 		#if self.get_floor(self.pos) == 'upstairs':
 		#	if self.pos.y < self.min_y_upstairs or self.pos.y > self.max_y_upstairs:
@@ -625,8 +638,8 @@ class Enemy(pygame.sprite.Sprite):
 		path = self.find_path(player, target_position)
 		if not path:
 			return
-		if path == 'floor':
-			self.move_on_one_floor(target_position)
+		if path == 'upstairs' or path == 'downstairs':
+			self.move_on_one_floor(target_position, path)
 		if path == 'ladder':
 			self.move_on_ladder(target_position, camera)
 

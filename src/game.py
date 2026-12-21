@@ -220,12 +220,12 @@ class Game():
 		# Draw background, items and props
 		self.groups.draw(self.screen, self.camera, self.groups.rendered)
 
+		# Draw the player
+		self.player.draw(self.screen, self.camera)
+
 		# Draw the enemy
 		for enemy in self.groups.enemies:
 			enemy.draw(self.screen, self.camera)
-
-		# Draw the player
-		self.player.draw(self.screen, self.camera)
 
 		# Draw the score
 		self.sprites.score.draw(self.screen)
