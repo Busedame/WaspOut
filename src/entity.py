@@ -398,11 +398,11 @@ class Player(pygame.sprite.Sprite):
 	def is_cursor_in_range(self, cursor_pos):
 		distance = pygame.math.Vector2(self.pos).distance_to(cursor_pos)
 		if self.using_ladder():
-			if distance <= 50:
+			if distance <= 3000:
 				return True
 			else:
 				return False
-		if distance <= 100:
+		if distance <= 3000:
 			return True
 		return False
 
@@ -410,6 +410,7 @@ class Player(pygame.sprite.Sprite):
 # Enemy class
 class Enemy(pygame.sprite.Sprite):
 	enemy_count = 0 # For naming enemies: Enemy_1, Enemy_2 etc.
+	ladder: pygame.sprite.Sprite
 
 	#
 	# ///// ENEMY INIT //////
@@ -471,7 +472,11 @@ class Enemy(pygame.sprite.Sprite):
 
 		self.can_move = True
 		self.in_inventory = False
-	
+
+		self.move_random = True
+		self.move_follow = False
+		self.attack = False
+
 	#
 	# ///// ENEMY RENDER //////
 	#
@@ -491,8 +496,6 @@ class Enemy(pygame.sprite.Sprite):
 		# Rotate the move direction by a random value between -10 and 10 degrees.
 		self.velocity.rotate_ip(random.uniform(-10, 10))
 		self.pos += self.velocity
-
-		print('Wasp location: ', self.pos)
 
 		# Keep wasp inside world by changing direction at the edges.
 		if self.pos.x < self.min_x or self.pos.x > self.max_x_upstairs:
@@ -528,7 +531,7 @@ class Enemy(pygame.sprite.Sprite):
 	
 	def is_cursor_in_range(self, cursor_pos):
 		distance = pygame.math.Vector2(self.pos).distance_to(cursor_pos)
-		if distance <= 100:
+		if distance <= 3000:
 			return True
 		return False
 
@@ -569,7 +572,7 @@ class Enemy(pygame.sprite.Sprite):
 		
 		return 'ladder'
 	
-	def move_on_one_floor(self, target_position, floor):
+	def follow_on_same_floor(self, target_position, floor):
 
 		# Determine direction to cursor
 		direction = target_position - self.pos
@@ -590,58 +593,53 @@ class Enemy(pygame.sprite.Sprite):
 				self.velocity.x *= -1
 				self.pos.x = max(self.min_x, min(self.max_x_downstairs, self.pos.x))
 
-		#if self.get_floor(self.pos) == 'upstairs':
-		#	if self.pos.y < self.min_y_upstairs or self.pos.y > self.max_y_upstairs:
-		#		self.velocity.y *= -1
-		#		self.pos.y = max(self.min_y_upstairs, min(self.max_y_upstairs, self.pos.y))
-		
-		#else:
-		#	if self.pos.y < self.min_y_downstairs or self.pos.y > self.max_y_downstairs:
-		#		self.velocity.y *= -1
-		#		self.pos.y = max(self.min_y_downstairs, min(self.max_y_downstairs, self.pos.y))
-
 		self.rect.center = (round(self.pos.x), round(self.pos.y))
 
-	def move_on_ladder(self, target_position, camera):
+	def follow_on_other_floor(self, target_position):
 
-		# Determine direction to cursor
-		direction = target_position - self.pos
-		if direction.length_squared() > 0:
-			direction = direction.normalize()
+		# If enemy is not at ladder center, keep own y coordinate (don't move up or down, only sideways).
+		if abs(self.pos.x - self.ladder.rect.centerx) > self.speed:
+			waypoint = pygame.math.Vector2(self.ladder.rect.centerx, self.pos.y)
 
-		# Calculate velocity and move enemy
-		self.velocity = direction * self.speed
-		self.pos += self.velocity
+		# If enemy is at ladder center, use target y coordinate to set direction (will move down until enemy reaches target floor).
+		else:
+			self.pos.x = self.ladder.rect.centerx
+			waypoint = pygame.math.Vector2(self.ladder.rect.centerx, target_position.y)
 
-		# Keep wasp inside world by changing direction at the edges.
-		if self.pos.x < self.min_x or self.pos.x > self.max_x_downstairs:
-			self.pos.x = max(self.min_x, min(self.max_x_downstairs, self.pos.x))
+		# Set direction and get distance
+		direction = waypoint - self.pos
+		distance = direction.length()
+		self.velocity = direction.normalize() * self.speed
 
-		#if self.get_floor(self.pos) == 'upstairs':
-		#	if self.pos.y < self.min_y_upstairs or self.pos.y > self.max_y_upstairs:
-		#		self.velocity.y *= -1
-		#		self.pos.y = max(self.min_y_upstairs, min(self.max_y_upstairs, self.pos.y))
+		# Sets the new position based on velocity.
+		if distance > self.speed:
+			self.pos += self.velocity
+		# Snaps the enemy to waypoint (to avoid float number issues, since speed is a whole number).
+		else:
+			self.pos = waypoint
 		
-		#else:
-		#	if self.pos.y < self.min_y_downstairs or self.pos.y > self.max_y_downstairs:
-		#		self.velocity.y *= -1
-		#		self.pos.y = max(self.min_y_downstairs, min(self.max_y_downstairs, self.pos.y))
-
 		self.rect.center = (round(self.pos.x), round(self.pos.y))
 
 	
-	def follow(self, player, camera):
-		target_position = pygame.math.Vector2(pygame.mouse.get_pos())
-		target_position.x += camera.offset_x
-		target_position.y += camera.offset_y
+	def follow(self, player, camera, cursor):
+
+		# Get cursor position - if following cursor
+		if cursor:
+			target_position = pygame.math.Vector2(pygame.mouse.get_pos())
+			target_position.x += camera.offset_x
+			target_position.y += camera.offset_y
+		# Follows player
+		else:
+			target_position = player.pos
 
 		path = self.find_path(player, target_position)
 		if not path:
 			return
 		if path == 'upstairs' or path == 'downstairs':
-			self.move_on_one_floor(target_position, path)
+			self.follow_on_same_floor(target_position, path)
 		if path == 'ladder':
-			self.move_on_ladder(target_position, camera)
+			self.follow_on_other_floor(target_position)
+
 
 	# Adjusts the volume of wasp idle sound, depending on how close it is to player.
 	def adjust_sound_volume(self, player):

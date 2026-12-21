@@ -172,10 +172,12 @@ class Game():
 			self.dt = self.clock.tick(60) / 1000
 
 			if self.sprites.timer.counter == 0:
-				restart = self.restart()
-				if restart:
+				self.enemy.move_random = False
+				self.enemy.move_follow = True
+				if self.enemy.rect.collidepoint(self.player.rect.center):
+					restart = self.restart()
 					return "restart"
-				return "quit"
+				#return "quit"
 
 			if DEBUG:
 				debug(self.entities, self.sprites, self.camera)
@@ -204,8 +206,11 @@ class Game():
 		# Move the enemy and synchronize sound
 		for enemy in self.groups.enemies:
 			if enemy.can_move:
-				enemy.move()
-				#enemy.follow(self.player, self.camera)
+				if enemy.move_random:
+					enemy.move()
+				elif enemy.move_follow:
+					enemy.speed = 6
+					enemy.follow(self.player, self.camera, False)
 			enemy.adjust_sound_volume(self.player)
 		
 		# Spawns many new wasps :OOO

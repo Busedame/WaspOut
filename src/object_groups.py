@@ -97,6 +97,9 @@ class ObjectGroups:
 		entities.player.glass = sprites.glass
 		entities.player.paper = sprites.paper
 
+		# Assign properties to enemy
+		entities.enemy.ladder = sprites.ladder
+
 		# Assign inventory group to inventory 
 		sprites.inventory.inventory = self.inventory
 
