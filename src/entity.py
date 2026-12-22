@@ -41,7 +41,7 @@ class Player(pygame.sprite.Sprite):
 		# Unless player is in ladder, it can ONLY move sideways if it is one of these two y values.
 		self.min_y = 200 # Minimum player y coordinate
 		self.max_y = 680 # Maximum player y coordinate
-		
+
 		# Moving directions
 		self.moving_right = False
 		self.moving_left = False
@@ -262,10 +262,10 @@ class Player(pygame.sprite.Sprite):
 	# ///// PLAYER INTERACTIONS //////
 	#	
 
-	def handle_interaction(self, target):
+	def handle_interaction(self, target) -> bool: # Returns true if game should advance to next level, false if not.
 		
 		if self.using_ladder():
-			return
+			return False
 
 		# Select an item from inventory
 		if isinstance(self.interaction, int):
@@ -277,7 +277,7 @@ class Player(pygame.sprite.Sprite):
 
 		if self.interaction == 'deselect':
 			if self.selected_item == None:
-				return
+				return False
 			self.selected_item.deselect_from_inventory()
 			self.selected_item = None
 		
@@ -299,15 +299,13 @@ class Player(pygame.sprite.Sprite):
 						self.selected_item.deselect_from_inventory()
 						self.selected_item = None
 						self.glass.rotate()
-					
+
 			elif isinstance(target, ItemWindow):
 				if self.selected_item:
 					if self.selected_item.name == 'captured_wasp' and target.opened:
 						self.enemy_captured.action('release_through_window', self.groups, self)
 						self.release_enemy()
-						return
-						
-
+						return True
 
 		# interact == pick up, capture, open/close window
 		elif self.interaction == 'interact':
@@ -323,19 +321,8 @@ class Player(pygame.sprite.Sprite):
 				elif target.name == 'captured_wasp':
 					self.enemy_captured.in_inventory = True
 
-
-			#elif isinstance(target, Enemy):
-			#	if not self.item_exists_in_inventory('glass') \
-			#	or not self.item_exists_in_inventory('paper'):
-			#		print('OUCH!')
-			#		return
-
-			#	target.action('capture', self.groups, self)
-			#	self.get_item_from_inventory('glass').action('capture', self.groups)
-			#	self.enemy_captured = True
-
 			else:
-				return
+				return False
 
 		# inventory == drop, release, close
 		elif self.interaction == 'inventory':
@@ -346,14 +333,16 @@ class Player(pygame.sprite.Sprite):
 					if isinstance(sprite, Enemy):
 						sprite.action('release', self)
 						self.enemy_captured = None
-						return
+						return False
 
 			for sprite in self.inventory:
 
 				if isinstance(sprite, ItemInventory):
 					if not self.enemy_captured:
 						sprite.action('drop', self.groups)
-						return
+						return False
+		
+		return False
 
 
 
@@ -373,7 +362,7 @@ class Player(pygame.sprite.Sprite):
 		self.selected_item = None
 		self.captured_wasp_item = None
 		self.enemy_captured = None
-		self.inventory.add(self.glass, self.paper)
+		#self.inventory.add(self.glass, self.paper)
 
 	# Checks if name exists in inventory, return boolean
 	def item_exists_in_inventory(self, name: string):
@@ -395,14 +384,14 @@ class Player(pygame.sprite.Sprite):
 		return None
 
 	# Checks if cursor is in range of player (150 pixels close to each other)
-	def is_cursor_in_range(self, cursor_pos):
-		distance = pygame.math.Vector2(self.pos).distance_to(cursor_pos)
+	def is_target_in_range(self, target_pos, max_distance_ladder, max_distance):
+		distance = pygame.math.Vector2(self.pos).distance_to(target_pos)
 		if self.using_ladder():
-			if distance <= 3000:
+			if distance <= max_distance_ladder:
 				return True
 			else:
 				return False
-		if distance <= 3000:
+		if distance <= max_distance:
 			return True
 		return False
 
@@ -475,7 +464,6 @@ class Enemy(pygame.sprite.Sprite):
 
 		self.move_random = True
 		self.move_follow = False
-		self.attack = False
 
 	#
 	# ///// ENEMY RENDER //////
@@ -529,19 +517,27 @@ class Enemy(pygame.sprite.Sprite):
 
 		return normalized_distance
 	
-	def is_cursor_in_range(self, cursor_pos):
-		distance = pygame.math.Vector2(self.pos).distance_to(cursor_pos)
-		if distance <= 3000:
+	def is_target_in_range(self, target_pos, max_distance):
+		distance = pygame.math.Vector2(self.pos).distance_to(target_pos)
+		if distance <= max_distance:
 			return True
 		return False
 
-	def is_path_valid(self, player, target_position):
+	def is_path_valid(self, player, target_position, cursor):
+		if cursor:
+			max_distance = 100
+			max_distance_ladder = 50
+		else:
+			max_distance = 3000
+			max_distance_ladder = 3000
+
 		# Is cursor within x-axis bounds
 		if target_position.x > self.min_x and target_position.x < self.max_x_downstairs:
 			# Is cursor within y-axis bounds
 			if target_position.y > 0 and target_position.y < 960:
 				# Is cursor close enough to player and enemy
-				if player.is_cursor_in_range(target_position) and self.is_cursor_in_range(target_position):
+				if player.is_target_in_range(target_position, max_distance_ladder, max_distance) \
+				and self.is_target_in_range(target_position, max_distance):
 					return True
 				else:
 					return False
@@ -556,9 +552,9 @@ class Enemy(pygame.sprite.Sprite):
 		else:
 			return 'downstairs'
 
-	def find_path(self, player, target_position):
+	def find_path(self, player, target_position, cursor):
 		# Need player to check if cursor is close enough to player.
-		if not self.is_path_valid(player, target_position):
+		if not self.is_path_valid(player, target_position, cursor):
 			return None
 		
 		enemy_floor = self.get_floor(self.pos)
@@ -619,7 +615,6 @@ class Enemy(pygame.sprite.Sprite):
 			self.pos = waypoint
 		
 		self.rect.center = (round(self.pos.x), round(self.pos.y))
-
 	
 	def follow(self, player, camera, cursor):
 
@@ -632,7 +627,7 @@ class Enemy(pygame.sprite.Sprite):
 		else:
 			target_position = player.pos
 
-		path = self.find_path(player, target_position)
+		path = self.find_path(player, target_position, cursor)
 		if not path:
 			return
 		if path == 'upstairs' or path == 'downstairs':
@@ -718,20 +713,19 @@ class Enemy(pygame.sprite.Sprite):
 		self.in_inventory = False
 
 		# Respawn
-		self.rect.center = (random.choice(self.enemy_x_locations), random.choice(self.enemy_y_locations))
-		self.pos = pygame.math.Vector2(self.rect.center)
+		#self.rect.center = (random.choice(self.enemy_x_locations), random.choice(self.enemy_y_locations))
+		#self.pos = pygame.math.Vector2(self.rect.center)
 
 		# Update enemy state
 		self.captured = False
-		self.can_move = True
+		#self.can_move = True
 
-		# Re-add to enemies group
-		#player.groups.rendered.remove(self)
-		player.groups.enemies.add(self)
+		# This I removed changed to "remove" now when trying to add level 2
+		player.groups.enemies.remove(self)
 
 		# Change sound
 		self.captured_sound.stop()
-		self.idle_sound.play(-1)
+		#self.idle_sound.play(-1)
 		self.released_sound.play(0)
 
 		# Add to player score

@@ -25,9 +25,8 @@ class Game():
 		# Initialize groups
 		self.groups = ObjectGroups(self.sprites, self.entities)
 
-		# Reassign player and enemy to separate variables for easier accessibility
+		# Reassign player separate variable for easier accessibility
 		self.player = self.entities.player
-		self.enemy = self.entities.enemy
 
 		# Initialize camera
 		self.camera = Camera(0, 0, self.window_width, self.window_height, self.player)
@@ -94,11 +93,6 @@ class Game():
 
 			# Check for events
 			for event in pygame.event.get():
-
-				# Will need a way to reset game.
-				#if not self.player.alive:
-				#	self.reset()
-				#	self.level = 1
 
 				if event.type == pygame.QUIT:
 					self.running = False
@@ -172,22 +166,21 @@ class Game():
 			self.dt = self.clock.tick(60) / 1000
 
 			if self.sprites.timer.counter == 0:
-				self.enemy.move_random = False
-				self.enemy.move_follow = True
-				if self.enemy.rect.collidepoint(self.player.rect.center):
-					restart = self.restart()
-					return "restart"
-				#return "quit"
+				for enemy in self.groups.enemies:
+					enemy.move_random = False
+					enemy.move_follow = True
+					if enemy.rect.collidepoint(self.player.rect.center):
+						restart = self.restart()
+						return "restart"
 
 			if DEBUG:
 				debug(self.entities, self.sprites, self.camera)
 				print(self.sprites.inventory.print_items())
-		
+
 		return "quit"
 
 	# Game update current state
 	def update(self):
-
 		# Update collision -> 'item', 'enemy' or None
 		self.collision = self.player.check_collision(self.camera)
 
@@ -198,7 +191,8 @@ class Game():
 
 		# Handle player interaction
 		if self.player.interaction:
-			self.player.handle_interaction(self.collision)
+			if self.player.handle_interaction(self.collision):
+				self.load_next_level()
 
 		# Move the camera
 		self.camera.move()
@@ -206,8 +200,10 @@ class Game():
 		# Move the enemy and synchronize sound
 		for enemy in self.groups.enemies:
 			if enemy.can_move:
+				# Move normal (random)
 				if enemy.move_random:
 					enemy.move()
+				# When time runs out, enemy will attack player and game restarts
 				elif enemy.move_follow:
 					enemy.speed = 6
 					enemy.follow(self.player, self.camera, False)
@@ -216,6 +212,7 @@ class Game():
 		# Spawns many new wasps :OOO
 		#if self.enemy_count < 20:
 		#	new_enemy = Enemy('Enemy', 175, 200, 1, 10)
+		#	new_enemy.ladder = self.sprites.ladder
 		#	self.groups.enemies.add(new_enemy)
 		#	self.enemy_count +=1
 
@@ -251,6 +248,27 @@ class Game():
 		if self.player.interaction:
 			self.player.interaction = None
 	
+	## LEVEL MANAGEMENT ###
+
+	def load_next_level(self):
+		self.level += 1
+		match self.level:
+			case 2:
+				self.load_level_2()
+	
+	def load_level_2(self):
+		# Spawns 3 new enemies
+		for count in range(3):
+			new_enemy = Enemy('Enemy', 175, 200, 1, 10)
+			new_enemy.ladder = self.sprites.ladder
+			self.groups.enemies.add(new_enemy)
+			self.enemy_count += 1
+
+		# Spawns a fridge ITEM, so it can be opened.
+		# Spawns a bottle of cola inside the fridge -> only accessible if fridge is open.
+		# Player can pick up bottle of cola and when held close to enemy, the move pattern goes from "random" to "follow".
+		# If window is open -> and enemy rect collides with open window -> they fly out (play release sound).
+
 	def restart(self):
 		# Reset cursor
 		pygame.mouse.set_cursor(pygame.cursors.Cursor())

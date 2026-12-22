@@ -127,48 +127,53 @@ class ItemCapturedWasp(ItemInventory):
 	def __init__(self, item_name, x, y, scalar, player):
 		super().__init__(item_name, x, y, scalar, player)
 
-
-
-# Used for window items.
-# There are two different images (opened and close window), and self.image will store
-# one of them depending on state of window.
-class ItemWindow(Item):
+# Used for openable items.
+# There are two different images (opened and closed state), and self.image will store
+# one of them depending on state of item.
+class ItemOpenable(Item):
 	def __init__(self, item_name, x, y, scalar, player):
 		super().__init__(item_name, x, y, scalar, player)
 
-		# Boolean to check if window is currently open
+		# Boolean to check if item is currently open
 		self.opened = False
 
-		# Closed window image (already initialized in self.image by parent class)
-		self.closed_window_image = self.image
-		self.closed_window_rect = self.rect
-		self.closed_window_rect.center = self.rect.center
+		# Closed item image (already initialized in self.image by parent class)
+		self.closed_image = self.image
+		self.closed_rect = self.rect
+		self.closed_rect.center = self.rect.center
 
-		# Opened window image (gets initialized here)
+		# Opened item image (gets initialized here)
 		img = pygame.image.load(f'img/Items/{item_name}_opened.png').convert_alpha()
-		self.opened_window_image = pygame.transform.scale(img, (int(img.get_width() * scalar), (int(img.get_height() * scalar))))
-		self.opened_window_rect = self.image.get_rect()
-		self.opened_window_rect.center = (x, y)
+		self.opened_image = pygame.transform.scale(img, (int(img.get_width() * scalar), (int(img.get_height() * scalar))))
+		self.opened_rect = self.image.get_rect()
+		self.opened_rect.center = (x, y)
 	
 	# Determines which action to perform
 	def action(self, groups):
 		if not self.opened:
-			self.open_window()
+			self.open_item()
 		else:
-			self.close_window()
+			self.close_item()
 
-	# Method to open window
-	# Changes image and window state
-	def open_window(self):
-		self.image = self.opened_window_image
+	# Method to open item
+	# Changes image and item state
+	def open_item(self):
+		self.image = self.opened_image
 		self.opened = True
 
 		print(f'player opened {self.name}')
 
-	# Method to close window
-	# Changes image and window state
-	def close_window(self):
-		self.image = self.closed_window_image
+	# Method to close item
+	# Changes image and item state
+	def close_item(self):
+		self.image = self.closed_image
 		self.opened = False
 	
 		print(f'player closed {self.name}')
+
+# Used for window items.
+# It inherits everything from ItemOpenable, but it is
+# used from Player class to release wasps.
+class ItemWindow(ItemOpenable):
+	def __init__(self, item_name, x, y, scalar, player):
+		super().__init__(item_name, x, y, scalar, player)
