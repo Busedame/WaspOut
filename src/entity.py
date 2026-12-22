@@ -263,9 +263,6 @@ class Player(pygame.sprite.Sprite):
 	#	
 
 	def handle_interaction(self, target) -> bool: # Returns true if game should advance to next level, false if not.
-		
-		if self.using_ladder():
-			return False
 
 		# Select an item from inventory
 		if isinstance(self.interaction, int):
@@ -275,13 +272,17 @@ class Player(pygame.sprite.Sprite):
 					self.selected_item = item
 					break
 
+		# Deselect an item from inventory
 		if self.interaction == 'deselect':
 			if self.selected_item == None:
 				return False
 			self.selected_item.deselect_from_inventory()
 			self.selected_item = None
+
+		if self.using_ladder():
+			return False
 		
-		elif self.interaction == 'click':
+		if self.interaction == 'click':
 			if isinstance(target, Enemy):
 
 				if self.selected_item:
@@ -326,21 +327,12 @@ class Player(pygame.sprite.Sprite):
 
 		# inventory == drop, release, close
 		elif self.interaction == 'inventory':
-			
-			if isinstance(target, ItemWindow) and target.opened:
-				for sprite in self.inventory:
-
-					if isinstance(sprite, Enemy):
-						sprite.action('release', self)
-						self.enemy_captured = None
-						return False
 
 			for sprite in self.inventory:
 
 				if isinstance(sprite, ItemInventory):
-					if not self.enemy_captured:
-						sprite.action('drop', self.groups)
-						return False
+					sprite.action('drop', self.groups)
+					return False
 		
 		return False
 
@@ -695,11 +687,6 @@ class Enemy(pygame.sprite.Sprite):
 
 		self.captured_sound.stop()
 		self.idle_sound.play(-1)
-	
-	# Silly workaround to make the wasp animation stay in the foreground when capturing with paper.
-	#def capture_with_paper(self, groups):
-	#	groups.rendered.remove(self)
-	#	groups.rendered.add(self)
 
 	# Handles when enemy is released through window
 	def release_through_window(self, player):
