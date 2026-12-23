@@ -131,7 +131,7 @@ class ItemCapturedWasp(ItemInventory):
 # There are two different images (opened and closed state), and self.image will store
 # one of them depending on state of item.
 class ItemOpenable(Item):
-	def __init__(self, item_name, x, y, scalar, player):
+	def __init__(self, item_name, x, y, scalar, player, openable):
 		super().__init__(item_name, x, y, scalar, player)
 
 		# Boolean to check if item is currently open
@@ -147,13 +147,16 @@ class ItemOpenable(Item):
 		self.opened_image = pygame.transform.scale(img, (int(img.get_width() * scalar), (int(img.get_height() * scalar))))
 		self.opened_rect = self.image.get_rect()
 		self.opened_rect.center = (x, y)
+
+		self.openable = openable
 	
 	# Determines which action to perform
 	def action(self, groups):
-		if not self.opened:
-			self.open_item()
-		else:
-			self.close_item()
+		if self.openable:
+			if not self.opened:
+				self.open_item()
+			else:
+				self.close_item()
 
 	# Method to open item
 	# Changes image and item state
@@ -176,4 +179,4 @@ class ItemOpenable(Item):
 # used from Player class to release wasps.
 class ItemWindow(ItemOpenable):
 	def __init__(self, item_name, x, y, scalar, player):
-		super().__init__(item_name, x, y, scalar, player)
+		super().__init__(item_name, x, y, scalar, player, True)

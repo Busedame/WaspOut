@@ -1,7 +1,7 @@
 import pygame
 from object_groups import ObjectGroups
 from animation import Animation
-from item import ItemInventory, ItemWindow, ItemCapturedWasp
+from item import ItemInventory, ItemWindow, ItemCapturedWasp, ItemOpenable
 import string
 import random
 from sound import Sound
@@ -198,9 +198,10 @@ class Player(pygame.sprite.Sprite):
 			if isinstance(item, ItemInventory):
 				self.sprites.interact_box.action(self, 'pick up', item)
 				return item
-			elif isinstance(item, ItemWindow):
-				self.sprites.interact_box.action(self, 'window', item)
-				return item
+			elif isinstance(item, ItemOpenable):
+				if item.openable:
+					self.sprites.interact_box.action(self, 'openable', item)
+					return item
 
 		return None
 
@@ -311,8 +312,9 @@ class Player(pygame.sprite.Sprite):
 		# interact == pick up, capture, open/close window
 		elif self.interaction == 'interact':
 
-			if isinstance(target, ItemWindow):
-				target.action(self.groups)
+			if isinstance(target, ItemOpenable):
+				if target.openable:
+					target.action(self.groups)
 
 			elif isinstance(target, ItemInventory):
 				target.action('pick up', self.groups)

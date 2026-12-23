@@ -263,6 +263,8 @@ class Game():
 			new_enemy.ladder = self.sprites.ladder
 			self.groups.enemies.add(new_enemy)
 			self.enemy_count += 1
+		
+		self.sprites.fridge.openable = True
 
 		# Spawns a fridge ITEM, so it can be opened.
 		# Spawns a bottle of cola inside the fridge -> only accessible if fridge is open.

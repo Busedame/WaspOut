@@ -123,7 +123,7 @@ class UIInteractionBox(UI):
 		if action_type == 'pick up':
 			self.pick_up(player, target)
 		# For opening/closing a window
-		elif action_type == 'window':
+		elif action_type == 'openable':
 			self.window(player, target)
 
 	# Interaction box -> handle pick up item.
