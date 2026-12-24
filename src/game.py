@@ -136,7 +136,7 @@ class Game():
 					# Moving down
 					elif event.key == pygame.K_s or event.key == pygame.K_DOWN:
 						self.player.moving_down = True
-					if event.key == pygame.K_SPACE:
+					if event.key == pygame.K_SPACE or event.key == pygame.K_LSHIFT:
 						self.player.speedup = True
 					# Exit game
 					if event.key == pygame.K_ESCAPE:
@@ -159,7 +159,7 @@ class Game():
 						self.player.moving_up = False
 					if event.key == pygame.K_s or event.key == pygame.K_DOWN:
 						self.player.moving_down = False
-					if event.key == pygame.K_SPACE:
+					if event.key == pygame.K_SPACE or event.key == pygame.K_LSHIFT:
 						self.player.speedup = False
 
 			# Get delta time
@@ -168,7 +168,7 @@ class Game():
 			if self.sprites.timer.counter == 0:
 				for enemy in self.groups.enemies:
 					enemy.move_random = False
-					enemy.move_follow = True
+					enemy.move_attack = True
 					if enemy.rect.collidepoint(self.player.rect.center):
 						restart = self.restart()
 						return "restart"
@@ -190,9 +190,8 @@ class Game():
 			self.player.move(self.window_width * 3, self.dt)
 
 		# Handle player interaction
-		if self.player.interaction:
-			if self.player.handle_interaction(self.collision):
-				self.load_next_level()
+		if self.player.handle_interaction(self.collision, self.camera):
+			self.load_next_level()
 
 		# Move the camera
 		self.camera.move()
@@ -200,21 +199,17 @@ class Game():
 		# Move the enemy and synchronize sound
 		for enemy in self.groups.enemies:
 			if enemy.can_move:
-				# Move normal (random)
-				if enemy.move_random:
-					enemy.move()
-				# When time runs out, enemy will attack player and game restarts
-				elif enemy.move_follow:
+				# When time runs out, enemies will attack player and game restarts
+				if enemy.move_attack:
 					enemy.speed = 6
 					enemy.follow(self.player, self.camera, False)
+				# Enemy follows cursor (if close enough)
+				elif enemy.move_follow:
+					enemy.follow(self.player, self.camera, True)
+				# Move normal (random)
+				else:
+					enemy.move()
 			enemy.adjust_sound_volume(self.player)
-		
-		# Spawns many new wasps :OOO
-		#if self.enemy_count < 20:
-		#	new_enemy = Enemy('Enemy', 175, 200, 1, 10)
-		#	new_enemy.ladder = self.sprites.ladder
-		#	self.groups.enemies.add(new_enemy)
-		#	self.enemy_count +=1
 
 	# Game render current state
 	def render(self):
@@ -258,15 +253,15 @@ class Game():
 	
 	def load_level_2(self):
 		# Spawns 3 new enemies
-		for count in range(3):
+		for count in range(5):
 			new_enemy = Enemy('Enemy', 175, 200, 1, 10)
 			new_enemy.ladder = self.sprites.ladder
 			self.groups.enemies.add(new_enemy)
 			self.enemy_count += 1
-		
+
+		# Enables fridge item openable to true	
 		self.sprites.fridge.openable = True
 
-		# Spawns a fridge ITEM, so it can be opened.
 		# Spawns a bottle of cola inside the fridge -> only accessible if fridge is open.
 		# Player can pick up bottle of cola and when held close to enemy, the move pattern goes from "random" to "follow".
 		# If window is open -> and enemy rect collides with open window -> they fly out (play release sound).

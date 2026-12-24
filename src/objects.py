@@ -2,7 +2,7 @@ import pygame
 from entity import Player, Enemy
 from background import Background
 from props import Prop
-from item import ItemInventory, ItemWindow, ItemLadder, Item, ItemGlass, ItemPaper, ItemCapturedWasp, ItemOpenable
+from item import ItemInventory, ItemWindow, ItemLadder, Item, ItemGlass, ItemPaper, ItemCapturedWasp, ItemFridge, ItemLure
 from ui import UIInteractionBox, UIInventory, UIScore, UITimer
 
 # Every entity (player, enemy) in the world and their initial position is here.
@@ -57,11 +57,15 @@ class Sprites:
 		#self.cup = ItemInventory('cup', 1250, 760, 1, player)
 		self.glass = ItemGlass('glass', 1270, 255, 1, player)
 		#self.glass = ItemInventory('glass', 1500, 720, 1, player)
+		# DEBUG self.glass = ItemGlass('glass', 200, 350, 1, player)
+		# DEBUG self.paper = ItemPaper('paper', 300, 350, 1, player)
 		self.paper = ItemPaper('paper', 1700, 880, 1, player)
 		self.knife = ItemInventory('knife', 790, 260, 1, player)
+		self.pizza = ItemLure('pizza', 300, 250, 1, player)
+		self.soda = ItemLure('soda', 270, 290, 1, player)
 
 		# Openable items
-		self.fridge = ItemOpenable('fridge', 300, 275, 0.70, player, False)
+		self.fridge = ItemFridge('fridge', 300, 275, 0.70, player, self.pizza, self.soda)
 		self.window = ItemWindow('window', 1200, 680, 0.5, player)
 
 		# Items

@@ -28,7 +28,6 @@ class UIInventory(UI):
 		for item in self.inventory:
 			print(item.name)
 
-
 	# Draws inventory boxes depending on how many items are present
 	# Also assigns correct index to each item
 	def draw(self, screen):
@@ -56,6 +55,13 @@ class UIInventory(UI):
 			item.index = index
 			index -= 1
 
+	# Returns the item's inventory slot position on the screen
+	def get_item_pos_on_screen(self, item, camera):
+		slots_to_left = len(self.inventory) - item.index
+		pos = pygame.Vector2(self.rect.x - slots_to_left * self.rect.w, self.rect.y)
+		pos.x += camera.offset_x
+		pos.y += camera.offset_y
+		return pos
 
 class UIScore(UI):
 
@@ -87,7 +93,7 @@ class UITimer(UI):
 
 		# Text
 		self.font = pygame.font.SysFont("Arial", 40, True)
-		self.counter = 5000
+		self.counter = 120
 		self.color = (238, 170, 0)
 		self.color_danger = (255, 0, 0)
 		self.text = self.font.render(str(self.counter), True, self.color)

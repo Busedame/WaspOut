@@ -1,11 +1,12 @@
 import pygame
 from object_groups import ObjectGroups
 from animation import Animation
-from item import ItemInventory, ItemWindow, ItemCapturedWasp, ItemOpenable
+from item import ItemInventory, ItemWindow, ItemCapturedWasp, ItemOpenable, ItemLure
 import string
 import random
 from sound import Sound
 import math
+from utils import get_cursor_pos
 
 # Player class
 class Player(pygame.sprite.Sprite):
@@ -228,6 +229,9 @@ class Player(pygame.sprite.Sprite):
 		
 		smallest_item = collisions[0]
 		for item in collisions:
+			if isinstance(item, ItemLure):
+				if not item.visible:
+					continue
 			if item.rect.w * item.rect.h < smallest_item.rect.w * smallest_item.rect.h:
 				smallest_item = item
 
@@ -263,7 +267,14 @@ class Player(pygame.sprite.Sprite):
 	# ///// PLAYER INTERACTIONS //////
 	#	
 
-	def handle_interaction(self, target) -> bool: # Returns true if game should advance to next level, false if not.
+	def handle_interaction(self, target, camera) -> bool: # Returns true if game should advance to next level, false if not.
+		
+		# For handling the luring items (pizza and soda)
+		self.handle_lure_items(camera)
+
+		# If timer has run out and enemy is captured.
+		if self.sprites.timer.counter == 0 and self.enemy_captured:
+			self.handle_time_is_up(camera)
 
 		# Select an item from inventory
 		if isinstance(self.interaction, int):
@@ -282,7 +293,7 @@ class Player(pygame.sprite.Sprite):
 
 		if self.using_ladder():
 			return False
-		
+
 		if self.interaction == 'click':
 			if isinstance(target, Enemy):
 
@@ -312,6 +323,7 @@ class Player(pygame.sprite.Sprite):
 		# interact == pick up, capture, open/close window
 		elif self.interaction == 'interact':
 
+			# Window or fridge
 			if isinstance(target, ItemOpenable):
 				if target.openable:
 					target.action(self.groups)
@@ -333,11 +345,64 @@ class Player(pygame.sprite.Sprite):
 			for sprite in self.inventory:
 
 				if isinstance(sprite, ItemInventory):
+					if isinstance(sprite, ItemLure):
+						return False
 					sprite.action('drop', self.groups)
 					return False
 		
 		return False
+	
+	# For handling the luring items (pizza and soda)
+	def handle_lure_items(self, camera):
 
+		# If item selected is a luring item
+		if isinstance(self.selected_item, ItemLure):
+			cursor_pos = get_cursor_pos(camera)
+
+			for enemy in self.groups.enemies:
+
+				# If luring item and player is close enough to enemy -> enemy follows item
+				if enemy.is_path_valid(self, cursor_pos, True):
+					enemy.move_random = False
+					enemy.move_follow = True
+				
+				# Out of range -> enemy should move random
+				else:
+					enemy.move_follow = False
+					enemy.move_random = True
+		
+		# If item selected is NOT a luring item -> enemy should move random
+		else:
+			for enemy in self.groups.enemies:
+				enemy.move_random = True
+				enemy.move_follow = False
+
+	# When timer is up and enemy is captured -> make sure it still attacks player regardless.
+	def handle_time_is_up(self, camera):
+		# If enemy is currently inside a glass WITHOUT paper
+		if self.glass.rotated:
+			self.enemy_captured.action('release_from_glass', self.groups, self)
+			self.enemy_captured = None
+		
+		# If enemy is currently inside a glass WITH paper
+		elif self.captured_wasp_item:
+
+			# If captured_enemy is in inventory
+			if self.enemy_captured.in_inventory:
+				self.enemy_captured.can_move = True
+				self.enemy_captured.in_inventory = False
+				self.enemy_captured.pos = self.sprites.inventory.get_item_pos_on_screen(self.captured_wasp_item, camera)
+				self.inventory.remove(self.captured_wasp_item)
+			
+			# If captured enemy is NOT in inventory
+			else:
+				self.glass.rotate()
+				self.groups.rendered.add(self.glass)
+				self.groups.items.add(self.glass)
+				self.groups.items.remove(self.captured_wasp_item)
+				self.groups.rendered.remove(self.captured_wasp_item)
+				self.enemy_captured.can_move = True
+			self.captured_wasp_item = None		
 
 
 	#
@@ -421,7 +486,11 @@ class Enemy(pygame.sprite.Sprite):
 		# Move boundaries
 		self.min_y_upstairs = 200
 		self.max_y_upstairs = 350
-		self.min_y_downstairs = 680
+		#self.max_y_upstairs = 479
+
+		#self.min_y_downstairs = 680
+		#self.max_y_downstairs = 790
+		self.min_y_downstairs = 480
 		self.max_y_downstairs = 790
 		self.min_x = int(self.rect.w / 2)
 		self.max_x_upstairs = int(1520 - (self.rect.w / 2)) # World size upstairs == 1520
@@ -457,6 +526,7 @@ class Enemy(pygame.sprite.Sprite):
 		self.in_inventory = False
 
 		self.move_random = True
+		self.move_attack = False
 		self.move_follow = False
 
 	#
@@ -474,6 +544,12 @@ class Enemy(pygame.sprite.Sprite):
 
 	# Moving algorithm to move wasp semi-random.
 	def move(self):
+		if self.get_floor(self.pos) == 'upstairs':
+			self.move_upstairs()
+		else:
+			self.move_downstairs()
+	
+	def move_upstairs(self):
 
 		# Rotate the move direction by a random value between -10 and 10 degrees.
 		self.velocity.rotate_ip(random.uniform(-10, 10))
@@ -489,6 +565,25 @@ class Enemy(pygame.sprite.Sprite):
 			self.pos.y = max(self.min_y_upstairs, min(self.max_y_upstairs, self.pos.y))
 
 		self.rect.center = (round(self.pos.x), round(self.pos.y))
+
+	# Moving algorithm to move wasp semi-random.
+	def move_downstairs(self):
+
+		# Rotate the move direction by a random value between -10 and 10 degrees.
+		self.velocity.rotate_ip(random.uniform(-10, 10))
+		self.pos += self.velocity
+
+		# Keep wasp inside world by changing direction at the edges.
+		if self.pos.x < self.min_x or self.pos.x > self.max_x_downstairs:
+			self.velocity.x *= -1
+			self.pos.x = max(self.min_x, min(self.max_x_downstairs, self.pos.x))
+
+		if self.pos.y < self.min_y_downstairs or self.pos.y > self.max_y_downstairs:
+			self.velocity.y *= -1
+			self.pos.y = max(self.min_y_downstairs, min(self.max_y_downstairs, self.pos.y))
+
+		self.rect.center = (round(self.pos.x), round(self.pos.y))
+
 
 	def recalculate_velocity(self):
 		self.speed += 1
@@ -519,7 +614,7 @@ class Enemy(pygame.sprite.Sprite):
 
 	def is_path_valid(self, player, target_position, cursor):
 		if cursor:
-			max_distance = 100
+			max_distance = 150
 			max_distance_ladder = 50
 		else:
 			max_distance = 3000
@@ -614,13 +709,12 @@ class Enemy(pygame.sprite.Sprite):
 
 		# Get cursor position - if following cursor
 		if cursor:
-			target_position = pygame.math.Vector2(pygame.mouse.get_pos())
-			target_position.x += camera.offset_x
-			target_position.y += camera.offset_y
-		# Follows player
+			target_position = get_cursor_pos(camera)
+
+		# Else, follows player
 		else:
 			target_position = player.pos
-
+		
 		path = self.find_path(player, target_position, cursor)
 		if not path:
 			return

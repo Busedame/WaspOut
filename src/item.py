@@ -97,6 +97,7 @@ class ItemInventory(Item):
 	def rotate(self):
 		self.image = pygame.transform.rotate(self.image, 180)
 		self.rotated = False
+
 	
 class ItemGlass(ItemInventory):
 	def __init__(self, item_name, x, y, scalar, player):
@@ -126,6 +127,15 @@ class ItemPaper(ItemInventory):
 class ItemCapturedWasp(ItemInventory):
 	def __init__(self, item_name, x, y, scalar, player):
 		super().__init__(item_name, x, y, scalar, player)
+
+class ItemLure(ItemInventory):
+	def __init__(self, item_name, x, y, scalar, player):
+		super().__init__(item_name, x, y, scalar, player)
+		self.visible = False
+
+	def draw(self, screen, camera):
+		if self.visible:
+			screen.blit(self.image, (self.rect.x - camera.offset_x, self.rect.y - camera.offset_y))
 
 # Used for openable items.
 # There are two different images (opened and closed state), and self.image will store
@@ -171,6 +181,34 @@ class ItemOpenable(Item):
 	def close_item(self):
 		self.image = self.closed_image
 		self.opened = False
+	
+		print(f'player closed {self.name}')
+
+class ItemFridge(ItemOpenable):
+	def __init__(self, item_name, x, y, scalar, player, pizza, soda):
+		super().__init__(item_name, x, y, scalar, player, False)
+		self.pizza = pizza
+		self.soda = soda
+
+	# Method to open item
+	# Changes image and item state
+	def open_item(self):
+		self.image = self.opened_image
+		self.opened = True
+
+		self.pizza.visible = True
+		self.soda.visible = True
+
+		print(f'player opened {self.name}')
+
+	# Method to close item
+	# Changes image and item state
+	def close_item(self):
+		self.image = self.closed_image
+		self.opened = False
+
+		self.pizza.visible = False
+		self.soda.visible = False
 	
 		print(f'player closed {self.name}')
 
