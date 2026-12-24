@@ -267,7 +267,7 @@ class Player(pygame.sprite.Sprite):
 	# ///// PLAYER INTERACTIONS //////
 	#	
 
-	def handle_interaction(self, target, camera) -> bool: # Returns true if game should advance to next level, false if not.
+	def handle_interaction(self, target, camera) -> bool: # Temp: returns true if game should advance to next level, false if not.
 		
 		# For handling the luring items (pizza and soda)
 		self.handle_lure_items(camera)
@@ -291,13 +291,18 @@ class Player(pygame.sprite.Sprite):
 			self.selected_item.deselect_from_inventory()
 			self.selected_item = None
 
+		# If player is using ladder it can't do any actions below - so return early
 		if self.using_ladder():
 			return False
 
+		# If an item is selected and user left clicks on something valid 
 		if self.interaction == 'click':
-			if isinstance(target, Enemy):
+			if self.selected_item and target is not None:
+				
+				# If user clicks on an enemy
+				if isinstance(target, Enemy):
 
-				if self.selected_item:
+					# If selected item is a glass, then capture enemy with glass.
 					if self.selected_item.name == 'glass':
 						target.action('capture_with_glass', self.groups, self)
 						self.glass.action('capture', self.groups)
@@ -305,6 +310,7 @@ class Player(pygame.sprite.Sprite):
 						self.selected_item.deselect_from_inventory()
 						self.selected_item = None
 					
+					# If selected item is a paper and enemy is already captured with glass -> created a captured_wasp_item.
 					elif self.selected_item.name == 'paper' and self.enemy_captured is not None:
 						self.selected_item.action('capture', self.groups)
 						self.captured_wasp_item = ItemCapturedWasp('captured_wasp', self.glass.rect.centerx, self.glass.rect.centery, 1, self)
@@ -313,14 +319,14 @@ class Player(pygame.sprite.Sprite):
 						self.selected_item = None
 						self.glass.rotate()
 
-			elif isinstance(target, ItemWindow):
-				if self.selected_item:
+				# If selected item is a captured_wasp_item and target is a window -> release the enemy.
+				elif isinstance(target, ItemWindow):
 					if self.selected_item.name == 'captured_wasp' and target.opened:
 						self.enemy_captured.action('release_through_window', self.groups, self)
 						self.release_enemy()
 						return True
 
-		# interact == pick up, capture, open/close window
+		# If 'e' is pressed -> Open/close window or fridge, or pick up an item
 		elif self.interaction == 'interact':
 
 			# Window or fridge
@@ -328,23 +334,30 @@ class Player(pygame.sprite.Sprite):
 				if target.openable:
 					target.action(self.groups)
 
+			# Pick up item
 			elif isinstance(target, ItemInventory):
 				target.action('pick up', self.groups)
+		
+				# If item is a glass -> enemy gets a speedup and can move again (cause this means there is no paper).
 				if target.name == 'glass' and self.enemy_captured is not None:
 					self.enemy_captured.action('release_from_glass', self.groups, self)
 					self.enemy_captured = None
+				
+				# If item is a captured_wasp -> make sure this boolean is changed so enemy isn't rendered anymore.
 				elif target.name == 'captured_wasp':
 					self.enemy_captured.in_inventory = True
 
 			else:
 				return False
 
-		# inventory == drop, release, close
+		# If 'r' is pressed -> drop an item from inventory
 		elif self.interaction == 'inventory':
 
 			for sprite in self.inventory:
 
 				if isinstance(sprite, ItemInventory):
+
+					# If it is a lure item -> cant be dropped (for simplicity)
 					if isinstance(sprite, ItemLure):
 						return False
 					sprite.action('drop', self.groups)
@@ -421,7 +434,7 @@ class Player(pygame.sprite.Sprite):
 		self.selected_item = None
 		self.captured_wasp_item = None
 		self.enemy_captured = None
-		#self.inventory.add(self.glass, self.paper)
+		self.inventory.add(self.glass, self.paper)
 
 	# Checks if name exists in inventory, return boolean
 	def item_exists_in_inventory(self, name: string):
@@ -528,6 +541,7 @@ class Enemy(pygame.sprite.Sprite):
 		self.move_random = True
 		self.move_attack = False
 		self.move_follow = False
+		self.lure_offset = pygame.math.Vector2(random.randrange(25), random.randrange(25))
 
 	#
 	# ///// ENEMY RENDER //////
@@ -615,7 +629,7 @@ class Enemy(pygame.sprite.Sprite):
 	def is_path_valid(self, player, target_position, cursor):
 		if cursor:
 			max_distance = 150
-			max_distance_ladder = 50
+			max_distance_ladder = 100
 		else:
 			max_distance = 3000
 			max_distance_ladder = 3000
@@ -710,6 +724,7 @@ class Enemy(pygame.sprite.Sprite):
 		# Get cursor position - if following cursor
 		if cursor:
 			target_position = get_cursor_pos(camera)
+			target_position += self.lure_offset
 
 		# Else, follows player
 		else:
