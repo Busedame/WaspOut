@@ -218,3 +218,4 @@ class ItemFridge(ItemOpenable):
 class ItemWindow(ItemOpenable):
 	def __init__(self, item_name, x, y, scalar, player):
 		super().__init__(item_name, x, y, scalar, player, True)
+

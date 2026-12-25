@@ -738,10 +738,10 @@ class Enemy(pygame.sprite.Sprite):
 		# Set direction and get distance
 		direction = waypoint - self.pos
 		distance = direction.length()
-		self.velocity = direction.normalize() * self.speed
 
 		# Sets the new position based on velocity.
 		if distance > self.speed:
+			self.velocity = direction.normalize() * self.speed
 			self.pos += self.velocity
 		# Snaps the enemy to waypoint (to avoid float number issues, since speed is a whole number).
 		else:
@@ -751,24 +751,30 @@ class Enemy(pygame.sprite.Sprite):
 	
 	def follow(self, player, camera):
 
-		# Get cursor position - if following cursor
-		if self.move_follow:
-			target_position = get_cursor_pos(camera)
-			target_position += self.lure_offset # Offset added to ensure not all enemies cluster at one spot
+		# Special case for when in attack mode while player is using ladder
+		if self.move_attack and player.using_ladder():
+			if player.using_ladder():
+				target_position = pygame.Vector2(self.ladder.rect.centerx,player.rect.centery)
+				path = 'ladder'
+		else:
+			if self.move_attack: # If in attack mode
+				target_position = pygame.Vector2(player.rect.left + self.attack_offset.x * player.rect.width, player.rect.top + self.attack_offset.y * player.rect.height)
+			else: # If in follow mode
+				target_position = get_cursor_pos(camera) + self.lure_offset # Offset added to ensure not all enemies cluster at one spot
 
-		# Else, follows player (only for attack)
-		else: # self.move_attack
-			target_position = pygame.Vector2(player.rect.left + self.attack_offset.x * player.rect.width, player.rect.top + self.attack_offset.y * player.rect.height)
-			if self.pos == target_position:
-				self.finished_move_attack = True
+			path = self.find_path(player, target_position)
 		
-		path = self.find_path(player, target_position)
 		if not path:
 			return
+
 		if path == 'upstairs' or path == 'downstairs':
 			self.follow_on_same_floor(target_position, path)
 		if path == 'ladder':
 			self.follow_on_other_floor(target_position)
+		
+		if self.move_attack:
+			if self.pos == target_position:
+				self.finished_move_attack = True
 
 
 	# Adjusts the volume of wasp idle sound, depending on how close it is to player.
@@ -861,3 +867,12 @@ class Enemy(pygame.sprite.Sprite):
 
 		# Add to player score
 		player.score += 1
+
+# A special class that has a specific spawn location
+class WindowEnemy(Enemy):
+	def __init__(self, char_type, x, y, speed, cooldown):
+
+		# Initialize parent class
+		super().__init__(char_type, x, y, speed, cooldown)
+		self.rect.center = (x, y)
+		self.pos = pygame.math.Vector2(self.rect.center)

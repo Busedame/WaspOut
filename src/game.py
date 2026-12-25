@@ -4,7 +4,7 @@ from object_groups import ObjectGroups
 from camera import Camera
 from debug import debug
 from item import ItemLadder
-from entity import Enemy
+from entity import Enemy, WindowEnemy
 
 DEBUG = False
 
@@ -97,8 +97,13 @@ class Game():
 				if event.type == pygame.QUIT:
 					self.running = False
 
-				elif event.type == self.sprites.timer.event:
+				if event.type == self.sprites.timer.event:
 					self.sprites.timer.update()
+				
+				if event.type == self.sprites.window_timer.event and self.sprites.window.opened and self.level > 1:
+					self.sprites.window_timer.update()
+				if not self.sprites.window.opened and self.level > 1:
+					self.sprites.window_timer.reset_timer()
 		
 				# Player actions
 				if event.type == pygame.KEYDOWN:
@@ -166,11 +171,7 @@ class Game():
 			self.dt = self.clock.tick(60) / 1000
 
 			if self.sprites.timer.counter == 0:
-				for enemy in self.groups.enemies:
-					enemy.move_random = False
-					enemy.move_attack = True
-				if self.groups.enemies and all(enemy.finished_move_attack for enemy in self.groups.enemies):
-					self.restart()
+				if self.all_wasps_attack() == "restart":
 					return "restart"
 
 			if DEBUG:
@@ -181,6 +182,10 @@ class Game():
 
 	# Game update current state
 	def update(self):
+		if self.sprites.window_timer.counter == 0:
+			self.spawn_window_enemies()
+			self.sprites.window_timer.reset_timer()
+
 		# Update collision -> 'item', 'enemy' or None
 		self.collision = self.player.check_collision(self.camera)
 
@@ -201,7 +206,7 @@ class Game():
 			if enemy.can_move:
 				# When time runs out, enemies will attack player and game restarts
 				if enemy.move_attack:
-					enemy.speed = 6
+					enemy.speed = 7
 					enemy.follow(self.player, self.camera)
 				# Enemy follows cursor (if close enough)
 				elif enemy.move_follow:
@@ -263,7 +268,7 @@ class Game():
 
 		# Enables fridge item openable to true	
 		self.sprites.fridge.openable = True
-		
+
 		# Set timer to new level
 		self.sprites.timer.start_new_level()
 	
@@ -276,6 +281,23 @@ class Game():
 		
 		# Set timer to new level
 		self.sprites.timer.start_new_level()
+	
+	def all_wasps_attack(self):
+		if self.sprites.window.opened:
+			self.sprites.window.close_item()
+		for enemy in self.groups.enemies:
+			enemy.move_random = False
+			enemy.move_attack = True
+		if self.groups.enemies and all(enemy.finished_move_attack for enemy in self.groups.enemies):
+			self.restart()
+			return "restart"
+
+	def spawn_window_enemies(self):
+		for count in range(2):
+			new_enemy = WindowEnemy('Enemy', self.sprites.window.rect.centerx, self.sprites.window.rect.centery, 1, 10)
+			new_enemy.ladder = self.sprites.ladder
+			self.groups.enemies.add(new_enemy)
+			self.enemy_count += 1
 
 	def restart(self):
 		# Reset cursor

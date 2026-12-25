@@ -84,6 +84,23 @@ class UIScore(UI):
 		rect = self.text.get_rect(topleft=(10, 10))
 		screen.blit(self.text, rect)
 
+class UIWindowTimer(UI):
+	def __init__(self, background, x, y, scalar):
+
+		super().__init__(background, x, y, scalar)
+		self.counter = 5
+		self.event = pygame.USEREVENT+2
+		pygame.time.set_timer(self.event, 1000)
+
+	def update(self):
+		self.counter -= 1
+		if self.counter == 0:
+			pygame.time.set_timer(self.event, 0)
+	
+	def reset_timer(self):
+		self.counter = 5
+		pygame.time.set_timer(self.event, 1000)
+
 class UITimer(UI):
 	def __init__(self, background, x, y, scalar):
 
@@ -93,11 +110,12 @@ class UITimer(UI):
 
 		# Text
 		self.font = pygame.font.SysFont("Arial", 40, True)
-		self.lvls = [60, 61, 101, 21]
+		self.lvls = [40, 1, 101, 21]
 		self.lvl = 0
 		self.counter = self.lvls[self.lvl]
-		self.color = (238, 170, 0)
+		self.default_color = (238, 170, 0)
 		self.color_danger = (255, 0, 0)
+		self.color = self.default_color
 		self.text = self.font.render(str(self.counter), True, self.color)
 
 		# Event
@@ -116,6 +134,7 @@ class UITimer(UI):
 		previous_lvl = self.counter
 		self.lvl += 1
 		self.counter = self.lvls[self.lvl] + previous_lvl
+		self.color = self.default_color
 		pygame.time.set_timer(self.event, 1000)
 		self.update()
 	

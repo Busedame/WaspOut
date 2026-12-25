@@ -41,7 +41,7 @@ class ObjectGroups:
 		self.props = pygame.sprite.Group(sprites.kitchen_picture, sprites.oven, sprites.kitchen_counter1, sprites.kitchen_counter2, sprites.kitchen_counter3, sprites.sink, sprites.plates, sprites.kettle, sprites.flower, sprites.bed)
 
 		# UI
-		self.UI = pygame.sprite.Group(sprites.interact_box, sprites.inventory, sprites.score, sprites.timer)
+		self.UI = pygame.sprite.Group(sprites.interact_box, sprites.inventory, sprites.score, sprites.timer, sprites.window_timer)
 
 		# Objects belonging to each floor
 		self.upstairs = pygame.sprite.Group(
