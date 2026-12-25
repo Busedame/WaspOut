@@ -93,7 +93,9 @@ class UITimer(UI):
 
 		# Text
 		self.font = pygame.font.SysFont("Arial", 40, True)
-		self.counter = 120
+		self.lvls = [60, 61, 101, 21]
+		self.lvl = 0
+		self.counter = self.lvls[self.lvl]
 		self.color = (238, 170, 0)
 		self.color_danger = (255, 0, 0)
 		self.text = self.font.render(str(self.counter), True, self.color)
@@ -108,7 +110,14 @@ class UITimer(UI):
 			self.color = self.color_danger
 		self.text = self.font.render(str(self.counter), True, self.color)
 		if self.counter == 0:
-			pygame.time.set_timer(self.event, 0)   
+			pygame.time.set_timer(self.event, 0)
+		
+	def start_new_level(self):
+		previous_lvl = self.counter
+		self.lvl += 1
+		self.counter = self.lvls[self.lvl] + previous_lvl
+		pygame.time.set_timer(self.event, 1000)
+		self.update()
 	
 	def draw(self, screen):
 		rect = self.text.get_rect(topright=(screen.get_width() - 10, 10))

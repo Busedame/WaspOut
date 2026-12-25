@@ -20,7 +20,6 @@ class ObjectGroups:
 			sprites.sink,
 			sprites.window,
 			sprites.paper,
-			sprites.knife,
 			sprites.logo,
 			sprites.press_space
 		)
@@ -33,7 +32,7 @@ class ObjectGroups:
 		self.enemies = pygame.sprite.Group(entities.enemy)
 
 		# All items in game
-		self.items = pygame.sprite.Group(sprites.window, sprites.paper, sprites.ladder, sprites.knife, sprites.glass, sprites.fridge, sprites.soda, sprites.pizza)
+		self.items = pygame.sprite.Group(sprites.window, sprites.paper, sprites.ladder, sprites.glass, sprites.fridge, sprites.soda, sprites.pizza)
 
 		# Items currently carried
 		self.inventory = pygame.sprite.Group()
@@ -89,6 +88,8 @@ class ObjectGroups:
 			sprites.bedroom_picture,
 			self.items
 		)
+
+		self.lure_items = pygame.sprite.Group(sprites.soda, sprites.pizza)
 
 		# Assign properties to player
 		entities.player.inventory = self.inventory

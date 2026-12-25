@@ -106,7 +106,7 @@ class Player(pygame.sprite.Sprite):
 		dy = 0
 
 		if self.speedup:
-			self.speed = 5
+			self.speed = 6
 		else:
 			self.speed = 3
 
@@ -152,6 +152,21 @@ class Player(pygame.sprite.Sprite):
 	# Checks if player is colliding with an enemy or an item
 	def check_collision(self, camera):
 
+		# Check for window collision with mouse position
+		item = self.check_mouse_collision(self.groups.items, camera)
+	
+		if item:
+			if isinstance(item, ItemWindow):
+				if self.selected_item is not None:
+					if self.selected_item.name == 'captured_wasp' and item.opened:
+						self.selected_item.collision_with_enemy()
+					elif isinstance(self.selected_item, ItemLure) and item.opened and len(self.groups.enemies) > 0:
+						self.selected_item.collision_with_enemy()
+					return item
+			else:
+				if self.selected_item is not None:
+					self.selected_item.select_from_inventory()
+
 		# Check for enemy collision with cursor position
 		enemy = self.check_mouse_collision(self.groups.enemies, camera)
 
@@ -177,19 +192,6 @@ class Player(pygame.sprite.Sprite):
 		else:
 			if self.selected_item is not None:
 				self.selected_item.select_from_inventory()
-
-		# Check for window collision with mouse position
-		item = self.check_mouse_collision(self.groups.items, camera)
-	
-		if item:
-			if isinstance(item, ItemWindow):
-				if self.selected_item is not None:
-					if self.selected_item.name == 'captured_wasp' and item.opened:
-						self.selected_item.collision_with_enemy()
-						return item
-			else:
-				if self.selected_item is not None:
-					self.selected_item.select_from_inventory()	
 
 		# Check for item collision with player position (for picking up items).
 		item = self.check_item_collision(self.groups.items)
@@ -318,6 +320,8 @@ class Player(pygame.sprite.Sprite):
 						self.selected_item.deselect_from_inventory()
 						self.selected_item = None
 						self.glass.rotate()
+					
+					return False
 
 				# If selected item is a captured_wasp_item and target is a window -> release the enemy.
 				elif isinstance(target, ItemWindow):
@@ -325,6 +329,27 @@ class Player(pygame.sprite.Sprite):
 						self.enemy_captured.action('release_through_window', self.groups, self)
 						self.release_enemy()
 						return True
+					elif isinstance(self.selected_item, ItemLure) and target.opened:
+						released_any = False
+						for enemy in self.groups.enemies:
+							if enemy.rect.colliderect(target.rect):
+								enemy.action('release_through_window', self.groups, self)
+								released_any = True
+
+						if released_any:
+							self.inventory.remove(self.selected_item)
+							self.selected_item.deselect_from_inventory()
+							self.selected_item = None
+
+						if len(self.groups.enemies) == 0:
+							for item in self.groups.lure_items:
+								item.remove(self.inventory)
+								item.remove(self.groups.items)
+								item.remove(self.groups.rendered)
+							return True
+						else:
+							return False
+							
 
 		# If 'e' is pressed -> Open/close window or fridge, or pick up an item
 		elif self.interaction == 'interact':
@@ -434,7 +459,8 @@ class Player(pygame.sprite.Sprite):
 		self.selected_item = None
 		self.captured_wasp_item = None
 		self.enemy_captured = None
-		self.inventory.add(self.glass, self.paper)
+		#self.inventory.add(self.glass, self.paper)
+
 
 	# Checks if name exists in inventory, return boolean
 	def item_exists_in_inventory(self, name: string):
@@ -822,6 +848,7 @@ class Enemy(pygame.sprite.Sprite):
 		player.groups.enemies.remove(self)
 
 		# Change sound
+		self.idle_sound.stop()
 		self.captured_sound.stop()
 		#self.idle_sound.play(-1)
 		self.released_sound.play(0)

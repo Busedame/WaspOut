@@ -60,7 +60,7 @@ class Sprites:
 		# DEBUG self.glass = ItemGlass('glass', 200, 350, 1, player)
 		# DEBUG self.paper = ItemPaper('paper', 300, 350, 1, player)
 		self.paper = ItemPaper('paper', 1700, 880, 1, player)
-		self.knife = ItemInventory('knife', 790, 260, 1, player)
+		#self.knife = ItemInventory('knife', 790, 260, 1, player)
 		self.pizza = ItemLure('pizza', 300, 250, 1, player)
 		self.soda = ItemLure('soda', 270, 290, 1, player)
 

@@ -167,3 +167,10 @@ Og slik slutter spillet.
 To ting å fikse:
 - Kanskje separere mouse interactions fra keyboard interactions - så det ikke er bugs med å trykke samtidig som man kan plukke opp noe.
 - 
+
+TO DO:
+- Lage logikk for å slippe veps ut av vinduet -> hvis level 2 og veps collider med åpent vindu -> release it.
+- Få enemies til å angripe når tiden går ut - men man dør kun når siste veps er ankommet for å få hele animasjonen
+- La enemies angripe på en random location på player
+- La enemies lures til en random location på cursor position
+- Fikse lydfeil når vepsene er i annen etasje

@@ -250,6 +250,8 @@ class Game():
 		match self.level:
 			case 2:
 				self.load_level_2()
+			case 3:
+				self.load_level_3()
 	
 	def load_level_2(self):
 		# Spawns 3 new enemies
@@ -261,10 +263,19 @@ class Game():
 
 		# Enables fridge item openable to true	
 		self.sprites.fridge.openable = True
-
-		# Spawns a bottle of cola inside the fridge -> only accessible if fridge is open.
-		# Player can pick up bottle of cola and when held close to enemy, the move pattern goes from "random" to "follow".
-		# If window is open -> and enemy rect collides with open window -> they fly out (play release sound).
+		
+		# Set timer to new level
+		self.sprites.timer.start_new_level()
+	
+	def load_level_3(self):
+		for count in range(20):
+			new_enemy = Enemy('Enemy', 175, 200, 1, 10)
+			new_enemy.ladder = self.sprites.ladder
+			self.groups.enemies.add(new_enemy)
+			self.enemy_count += 1
+		
+		# Set timer to new level
+		self.sprites.timer.start_new_level()
 
 	def restart(self):
 		# Reset cursor
