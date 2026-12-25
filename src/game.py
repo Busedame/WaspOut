@@ -169,9 +169,9 @@ class Game():
 				for enemy in self.groups.enemies:
 					enemy.move_random = False
 					enemy.move_attack = True
-					if enemy.rect.collidepoint(self.player.rect.center):
-						restart = self.restart()
-						return "restart"
+				if self.groups.enemies and all(enemy.finished_move_attack for enemy in self.groups.enemies):
+					self.restart()
+					return "restart"
 
 			if DEBUG:
 				debug(self.entities, self.sprites, self.camera)
@@ -202,10 +202,10 @@ class Game():
 				# When time runs out, enemies will attack player and game restarts
 				if enemy.move_attack:
 					enemy.speed = 6
-					enemy.follow(self.player, self.camera, False)
+					enemy.follow(self.player, self.camera)
 				# Enemy follows cursor (if close enough)
 				elif enemy.move_follow:
-					enemy.follow(self.player, self.camera, True)
+					enemy.follow(self.player, self.camera)
 				# Move normal (random)
 				else:
 					enemy.move()

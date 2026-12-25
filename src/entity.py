@@ -400,7 +400,7 @@ class Player(pygame.sprite.Sprite):
 			for enemy in self.groups.enemies:
 
 				# If luring item and player is close enough to enemy -> enemy follows item
-				if enemy.is_path_valid(self, cursor_pos, True):
+				if enemy.is_path_valid(self, cursor_pos):
 					enemy.move_random = False
 					enemy.move_follow = True
 				
@@ -481,7 +481,7 @@ class Player(pygame.sprite.Sprite):
 				return sprite
 		return None
 
-	# Checks if cursor is in range of player (150 pixels close to each other)
+	# Checks if target is in range of player (150 pixels close to each other)
 	def is_target_in_range(self, target_pos, max_distance_ladder, max_distance):
 		distance = pygame.math.Vector2(self.pos).distance_to(target_pos)
 		if self.using_ladder():
@@ -567,7 +567,10 @@ class Enemy(pygame.sprite.Sprite):
 		self.move_random = True
 		self.move_attack = False
 		self.move_follow = False
-		self.lure_offset = pygame.math.Vector2(random.randrange(25), random.randrange(25))
+		self.finished_move_attack = False
+
+		self.lure_offset = pygame.math.Vector2(random.randrange(25), random.randrange(25)) # Random values between 0 and 24.
+		self.attack_offset = pygame.Vector2(random.random(), random.random()) # Random floats up to (but not including) 1.
 
 	#
 	# ///// ENEMY RENDER //////
@@ -652,19 +655,19 @@ class Enemy(pygame.sprite.Sprite):
 			return True
 		return False
 
-	def is_path_valid(self, player, target_position, cursor):
-		if cursor:
+	def is_path_valid(self, player, target_position):
+		if self.move_follow:
 			max_distance = 150
 			max_distance_ladder = 100
-		else:
+		else: # self.move_attack
 			max_distance = 3000
 			max_distance_ladder = 3000
 
-		# Is cursor within x-axis bounds
+		# Is target within x-axis bounds
 		if target_position.x > self.min_x and target_position.x < self.max_x_downstairs:
-			# Is cursor within y-axis bounds
+			# Is target within y-axis bounds
 			if target_position.y > 0 and target_position.y < 960:
-				# Is cursor close enough to player and enemy
+				# Is target close enough to player and enemy
 				if player.is_target_in_range(target_position, max_distance_ladder, max_distance) \
 				and self.is_target_in_range(target_position, max_distance):
 					return True
@@ -681,16 +684,16 @@ class Enemy(pygame.sprite.Sprite):
 		else:
 			return 'downstairs'
 
-	def find_path(self, player, target_position, cursor):
-		# Need player to check if cursor is close enough to player.
-		if not self.is_path_valid(player, target_position, cursor):
+	def find_path(self, player, target_position):
+		# Need player to check if target is enough to player.
+		if not self.is_path_valid(player, target_position):
 			return None
 		
-		enemy_floor = self.get_floor(self.pos)
-		cursor_floor = self.get_floor(target_position)
+		self_floor = self.get_floor(self.pos)
+		target_floor = self.get_floor(target_position)
 		
-		if enemy_floor == cursor_floor:
-			if enemy_floor == 'upstairs':
+		if self_floor == target_floor:
+			if self_floor == 'upstairs':
 				return 'upstairs'
 			else:
 				return 'downstairs'
@@ -699,14 +702,15 @@ class Enemy(pygame.sprite.Sprite):
 	
 	def follow_on_same_floor(self, target_position, floor):
 
-		# Determine direction to cursor
+		# Determine direction to target
 		direction = target_position - self.pos
-		if direction.length_squared() > 0:
-			direction = direction.normalize()
-
-		# Calculate velocity and move enemy
-		self.velocity = direction * self.speed
-		self.pos += self.velocity
+		distance = direction.length()
+		
+		if distance > self.speed:
+			self.velocity = direction.normalize() * self.speed
+			self.pos += self.velocity
+		else:
+			self.pos = target_position
 
 		# Keep wasp inside world by changing direction at the edges.
 		if floor == 'upstairs':
@@ -745,18 +749,20 @@ class Enemy(pygame.sprite.Sprite):
 		
 		self.rect.center = (round(self.pos.x), round(self.pos.y))
 	
-	def follow(self, player, camera, cursor):
+	def follow(self, player, camera):
 
 		# Get cursor position - if following cursor
-		if cursor:
+		if self.move_follow:
 			target_position = get_cursor_pos(camera)
-			target_position += self.lure_offset
+			target_position += self.lure_offset # Offset added to ensure not all enemies cluster at one spot
 
-		# Else, follows player
-		else:
-			target_position = player.pos
+		# Else, follows player (only for attack)
+		else: # self.move_attack
+			target_position = pygame.Vector2(player.rect.left + self.attack_offset.x * player.rect.width, player.rect.top + self.attack_offset.y * player.rect.height)
+			if self.pos == target_position:
+				self.finished_move_attack = True
 		
-		path = self.find_path(player, target_position, cursor)
+		path = self.find_path(player, target_position)
 		if not path:
 			return
 		if path == 'upstairs' or path == 'downstairs':

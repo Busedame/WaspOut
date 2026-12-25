@@ -174,3 +174,7 @@ TO DO:
 - La enemies angripe på en random location på player
 - La enemies lures til en random location på cursor position
 - Fikse lydfeil når vepsene er i annen etasje
+
+TO DO IGJEN:
+- Man dør KUN når alle vepsene er på player.
+- Timer på åpent vindu -> hvis det går for lang tid så kommer 30 veps inn.
