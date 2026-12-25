@@ -110,7 +110,7 @@ class UITimer(UI):
 
 		# Text
 		self.font = pygame.font.SysFont("Arial", 40, True)
-		self.lvls = [40, 1, 101, 21]
+		self.lvls = [60, 81, 101, 21]
 		self.lvl = 0
 		self.counter = self.lvls[self.lvl]
 		self.default_color = (238, 170, 0)

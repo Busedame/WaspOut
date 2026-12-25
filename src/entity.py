@@ -525,11 +525,8 @@ class Enemy(pygame.sprite.Sprite):
 		# Move boundaries
 		self.min_y_upstairs = 200
 		self.max_y_upstairs = 350
-		#self.max_y_upstairs = 479
 
-		#self.min_y_downstairs = 680
-		#self.max_y_downstairs = 790
-		self.min_y_downstairs = 480
+		self.min_y_downstairs = 480 + (self.rect.h / 2)
 		self.max_y_downstairs = 790
 		self.min_x = int(self.rect.w / 2)
 		self.max_x_upstairs = int(1520 - (self.rect.w / 2)) # World size upstairs == 1520
