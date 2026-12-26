@@ -215,7 +215,7 @@ class Game():
 		# Draw the player
 		self.player.draw(self.screen, self.camera)
 
-		# Draw the enemy
+		# Draw the enemies
 		for enemy in self.groups.enemies:
 			enemy.draw(self.screen, self.camera)
 
@@ -249,7 +249,7 @@ class Game():
 				self.load_level_3()
 	
 	def load_level_2(self):
-		# Spawns 3 new enemies
+		# Spawns 5 new enemies
 		for count in range(5):
 			new_enemy = Enemy('Enemy', 175, 200, 1, 10)
 			new_enemy.ladder = self.sprites.ladder

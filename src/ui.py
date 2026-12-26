@@ -149,9 +149,11 @@ class UIInteractionBox(UI):
 	# Interaction box action
 	def action(self, player, action_type, target):
 
-		# Position the interaction box next to player
-		self.rect.x = player.rect.x + player.rect.w # Set the background rect
-		self.rect.y = player.rect.y # Set the background rect
+		# Gap between player and box
+		gap = 50
+
+		self.rect.centerx = player.rect.centerx
+		self.rect.y = player.rect.top - gap
 
 		# For picking up an item
 		if action_type == 'pick up':

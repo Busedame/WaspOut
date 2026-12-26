@@ -182,3 +182,6 @@ TO DO IGJEN:
 TO DO:
 - Level 2 er heller at veps spawner i vinduet, så man faktisk må lukke vinduet. KUN ikke-WindowWasp kan fjernes med glass/papir. Glass/papir blir i inventory.
 - Så blir level 3 det som nå er level 2 (husk å fjerne glass/papir for level 3).
+
+- Fikse tekstboks
+- 

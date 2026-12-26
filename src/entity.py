@@ -378,14 +378,22 @@ class Player(pygame.sprite.Sprite):
 		# If 'r' is pressed -> drop an item from inventory
 		elif self.interaction == 'inventory':
 
-			for sprite in self.inventory:
+			for item in self.inventory:
 
-				if isinstance(sprite, ItemInventory):
+				if isinstance(item, ItemInventory):
 
-					# If it is a lure item -> cant be dropped (for simplicity)
-					if isinstance(sprite, ItemLure):
+					# If it is a lure item or a captured wasp item -> cant be dropped (for simplicity)
+					if isinstance(item, ItemLure) or item.name == 'captured_wasp':
 						return False
-					sprite.action('drop', self.groups)
+					
+					# Deselect the dropped item if it was the current selected one
+					if item == self.selected_item:
+						self.selected_item.deselect_from_inventory()
+						self.selected_item = None
+					
+					# Drop the item
+					item.action('drop', self.groups)
+
 					return False
 		
 		return False
@@ -440,7 +448,11 @@ class Player(pygame.sprite.Sprite):
 				self.groups.items.remove(self.captured_wasp_item)
 				self.groups.rendered.remove(self.captured_wasp_item)
 				self.enemy_captured.can_move = True
-			self.captured_wasp_item = None		
+			self.captured_wasp_item = None
+		
+		if self.selected_item:
+			self.selected_item.deselect_from_inventory()
+			self.selected_item = None
 
 
 	#
