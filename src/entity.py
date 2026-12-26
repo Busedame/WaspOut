@@ -558,14 +558,18 @@ class Enemy(pygame.sprite.Sprite):
 		self.pos = pygame.math.Vector2(self.rect.center) # Start position stored in a Vector2
 		self.velocity = pygame.math.Vector2(self.speed, 0).rotate(random.uniform(0, 360)) # Speed and direction (direction initialized to random angle)
 
+		# Enemy state
 		self.can_move = True
 		self.in_inventory = False
 
+		# Enemy movement state
 		self.move_random = True
 		self.move_attack = False
 		self.move_follow = False
 		self.finished_move_attack = False
 
+		# Offset for when enemy is lured or attacking.
+		# To make the target with a bit more variation, to avoid several enemies just stacking on top of each other.
 		self.lure_offset = pygame.math.Vector2(random.randrange(25), random.randrange(25)) # Random values between 0 and 24.
 		self.attack_offset = pygame.Vector2(random.random(), random.random()) # Random floats up to (but not including) 1.
 
@@ -574,6 +578,7 @@ class Enemy(pygame.sprite.Sprite):
 	#
 
 	def draw(self, screen, camera):
+		# Enemy is only rendered if not in inventory.
 		if not self.in_inventory:
 			self.animate_move.update()
 			screen.blit(self.animate_move.img, (self.rect.x - camera.offset_x, self.rect.y - camera.offset_y))
@@ -583,11 +588,26 @@ class Enemy(pygame.sprite.Sprite):
 	#
 
 	# Moving algorithm to move wasp semi-random.
-	def move(self):
-		if self.get_floor(self.pos) == 'upstairs':
-			self.move_upstairs()
-		else:
-			self.move_downstairs()
+	def move(self, player, camera):
+		if self.can_move:
+	
+			# When time runs out, enemies will attack player and game restarts
+			if self.move_attack:
+				self.speed = 7
+				self.follow(player, camera)
+
+			# Enemy follows cursor (if close enough)
+			elif self.move_follow:
+				self.follow(player, camera)
+
+			# Move normal (random)
+			else:
+				if self.get_floor(self.pos) == 'upstairs':
+					self.move_upstairs()
+				else:
+					self.move_downstairs()
+		self.adjust_sound_volume(player)
+		
 	
 	def move_upstairs(self):
 

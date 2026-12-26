@@ -100,11 +100,12 @@ class Game():
 				if event.type == self.sprites.timer.event:
 					self.sprites.timer.update()
 				
-				if event.type == self.sprites.window_timer.event and self.sprites.window.opened and self.level > 1:
-					self.sprites.window_timer.update()
-				if not self.sprites.window.opened and self.level > 1:
-					self.sprites.window_timer.reset_timer()
-		
+				if self.level > 1:
+					if event.type == self.sprites.window_timer.event and self.sprites.window.opened:
+						self.sprites.window_timer.update()
+					if not self.sprites.window.opened:
+						self.sprites.window_timer.reset_timer()
+
 				# Player actions
 				if event.type == pygame.KEYDOWN:
 
@@ -203,18 +204,7 @@ class Game():
 
 		# Move the enemy and synchronize sound
 		for enemy in self.groups.enemies:
-			if enemy.can_move:
-				# When time runs out, enemies will attack player and game restarts
-				if enemy.move_attack:
-					enemy.speed = 7
-					enemy.follow(self.player, self.camera)
-				# Enemy follows cursor (if close enough)
-				elif enemy.move_follow:
-					enemy.follow(self.player, self.camera)
-				# Move normal (random)
-				else:
-					enemy.move()
-			enemy.adjust_sound_volume(self.player)
+			enemy.move(self.player, self.camera)
 
 	# Game render current state
 	def render(self):
