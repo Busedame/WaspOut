@@ -184,4 +184,5 @@ TO DO:
 - Så blir level 3 det som nå er level 2 (husk å fjerne glass/papir for level 3).
 
 - Fikse tekstboks
-- 
+- Trykke på ikoner
+- Fikse enemy pathfinding issue når target pos er utenfor x/y boundaries

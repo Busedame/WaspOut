@@ -152,18 +152,27 @@ class Player(pygame.sprite.Sprite):
 	# Checks if player is colliding with an enemy or an item
 	def check_collision(self, camera):
 
+		# Check if cursor is colliding with a UI inventory slot.
+		if len(self.inventory) > 0:
+			inventory_item = self.check_cursor_on_inventory_slot_collision()
+			if inventory_item:
+				return inventory_item
+
 		# Check for window collision with mouse position
 		item = self.check_mouse_collision(self.groups.items, camera)
 	
 		if item:
 			if isinstance(item, ItemWindow):
 				if self.selected_item is not None:
+					# For hovering captured wasp over window
 					if self.selected_item.name == 'captured_wasp' and item.opened:
 						self.selected_item.collision_with_enemy()
+					# For hovering lure item over window
 					elif isinstance(self.selected_item, ItemLure) and item.opened and len(self.groups.enemies) > 0:
 						self.selected_item.collision_with_enemy()
 					return item
 			else:
+				# If no window collision, but an item is selected from inventory, make the cursor to default item cursor (removing glowing effect).
 				if self.selected_item is not None:
 					self.selected_item.select_from_inventory()
 
@@ -263,6 +272,27 @@ class Player(pygame.sprite.Sprite):
 			if obj.rect.collidepoint((pos_x, pos_y)) and self.check_obj_in_range(obj):
 				return obj
 		return None
+	
+	def check_cursor_on_inventory_slot_collision(self):
+
+		mouse_pos = pygame.mouse.get_pos() # Current cursor position
+		inventory_ui = self.sprites.inventory # The UIInventory object
+		slot_w, slot_h = inventory_ui.rect.size # Width and height of each inventory slot
+
+		# Get rect of each inventory slot as they are currently displayed on screen
+		for slot_number, inventory_item in enumerate(self.inventory):
+			slot_rect = pygame.Rect(
+			inventory_ui.rect.x - slot_number * slot_w,
+			inventory_ui.rect.y,
+			slot_w,
+			slot_h,
+    	)
+			# If cursor hits that inventory slot rect -> return corresponding item
+			if slot_rect.collidepoint(mouse_pos):
+				return inventory_item
+
+		# No collision found
+		return None
 
 
 	#
@@ -349,6 +379,13 @@ class Player(pygame.sprite.Sprite):
 							return True
 						else:
 							return False
+
+			# If an inventory slot is clicked with cursor -> select this item
+			if isinstance(target, ItemInventory):
+				if target.picked_up:
+					self.selected_item = target
+					self.selected_item.select_from_inventory()
+					return False
 							
 
 		# If 'e' is pressed -> Open/close window or fridge, or pick up an item
@@ -685,12 +722,14 @@ class Enemy(pygame.sprite.Sprite):
 		return False
 
 	def is_path_valid(self, player, target_position):
-		if self.move_follow:
-			max_distance = 150
-			max_distance_ladder = 100
-		else: # self.move_attack
-			max_distance = 3000
-			max_distance_ladder = 3000
+		
+		# If enemy is attacking, everything is allowed
+		if self.move_attack:
+			return True
+
+		#if self.move_follow:
+		max_distance = 150
+		max_distance_ladder = 100
 
 		# Is target within x-axis bounds
 		if target_position.x > self.min_x and target_position.x < self.max_x_downstairs:
@@ -741,15 +780,16 @@ class Enemy(pygame.sprite.Sprite):
 		else:
 			self.pos = target_position
 
-		# Keep wasp inside world by changing direction at the edges.
-		if floor == 'upstairs':
-			if self.pos.x < self.min_x or self.pos.x > self.max_x_upstairs:
-				self.velocity.x *= -1
-				self.pos.x = max(self.min_x, min(self.max_x_upstairs, self.pos.x))
-		else:
-			if self.pos.x < self.min_x or self.pos.x > self.max_x_downstairs:
-				self.velocity.x *= -1
-				self.pos.x = max(self.min_x, min(self.max_x_downstairs, self.pos.x))
+		# Keep wasp inside world by changing direction at the edges (except when attacking)
+		if not self.move_attack:
+			if floor == 'upstairs':
+				if self.pos.x < self.min_x or self.pos.x > self.max_x_upstairs:
+					self.velocity.x *= -1
+					self.pos.x = max(self.min_x, min(self.max_x_upstairs, self.pos.x))
+			else:
+				if self.pos.x < self.min_x or self.pos.x > self.max_x_downstairs:
+					self.velocity.x *= -1
+					self.pos.x = max(self.min_x, min(self.max_x_downstairs, self.pos.x))
 
 		self.rect.center = (round(self.pos.x), round(self.pos.y))
 
@@ -780,18 +820,14 @@ class Enemy(pygame.sprite.Sprite):
 	
 	def follow(self, player, camera):
 
-		# Special case for when in attack mode while player is using ladder
-		if self.move_attack and player.using_ladder():
-			if player.using_ladder():
-				target_position = pygame.Vector2(self.ladder.rect.centerx,player.rect.centery)
-				path = 'ladder'
-		else:
-			if self.move_attack: # If in attack mode
-				target_position = pygame.Vector2(player.rect.left + self.attack_offset.x * player.rect.width, player.rect.top + self.attack_offset.y * player.rect.height)
-			else: # If in follow mode
-				target_position = get_cursor_pos(camera) + self.lure_offset # Offset added to ensure not all enemies cluster at one spot
+		# Offsets added to ensure not all enemies cluster at one spot
+		if self.move_attack: # If in attack mode
+			target_position = pygame.Vector2(player.rect.left + self.attack_offset.x * player.rect.width, player.rect.top + self.attack_offset.y * player.rect.height)
 
-			path = self.find_path(player, target_position)
+		else: # If in follow mode
+			target_position = get_cursor_pos(camera) + self.lure_offset
+
+		path = self.find_path(player, target_position)
 		
 		if not path:
 			return
