@@ -305,7 +305,7 @@ class Player(pygame.sprite.Sprite):
 		self.handle_lure_items(camera)
 
 		# If timer has run out and enemy is captured.
-		if self.sprites.timer.counter == 0 and self.enemy_captured:
+		if self.sprites.timer.counter == 0:
 			self.handle_time_is_up(camera)
 
 		# Select an item from inventory
@@ -462,30 +462,31 @@ class Player(pygame.sprite.Sprite):
 
 	# When timer is up and enemy is captured -> make sure it still attacks player regardless.
 	def handle_time_is_up(self, camera):
-		# If enemy is currently inside a glass WITHOUT paper
-		if self.glass.rotated:
-			self.enemy_captured.action('release_from_glass', self.groups, self)
-			self.enemy_captured = None
+		if self.enemy_captured:
+			# If enemy is currently inside a glass WITHOUT paper
+			if self.glass.rotated:
+				self.enemy_captured.action('release_from_glass', self.groups, self)
+				self.enemy_captured = None
 		
-		# If enemy is currently inside a glass WITH paper
-		elif self.captured_wasp_item:
+			# If enemy is currently inside a glass WITH paper
+			elif self.captured_wasp_item:
 
-			# If captured_enemy is in inventory
-			if self.enemy_captured.in_inventory:
-				self.enemy_captured.can_move = True
-				self.enemy_captured.in_inventory = False
-				self.enemy_captured.pos = self.sprites.inventory.get_item_pos_on_screen(self.captured_wasp_item, camera)
-				self.inventory.remove(self.captured_wasp_item)
+				# If captured_enemy is in inventory
+				if self.enemy_captured.in_inventory:
+					self.enemy_captured.can_move = True
+					self.enemy_captured.in_inventory = False
+					self.enemy_captured.pos = self.sprites.inventory.get_item_pos_on_screen(self.captured_wasp_item, camera)
+					self.inventory.remove(self.captured_wasp_item)
 			
-			# If captured enemy is NOT in inventory
-			else:
-				self.glass.rotate()
-				self.groups.rendered.add(self.glass)
-				self.groups.items.add(self.glass)
-				self.groups.items.remove(self.captured_wasp_item)
-				self.groups.rendered.remove(self.captured_wasp_item)
-				self.enemy_captured.can_move = True
-			self.captured_wasp_item = None
+				# If captured enemy is NOT in inventory
+				else:
+					self.glass.rotate()
+					self.groups.rendered.add(self.glass)
+					self.groups.items.add(self.glass)
+					self.groups.items.remove(self.captured_wasp_item)
+					self.groups.rendered.remove(self.captured_wasp_item)
+					self.enemy_captured.can_move = True
+				self.captured_wasp_item = None
 		
 		if self.selected_item:
 			self.selected_item.deselect_from_inventory()
