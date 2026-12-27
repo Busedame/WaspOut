@@ -6,6 +6,7 @@ from debug import debug
 from item import ItemLadder
 from entity import Enemy, WindowEnemy
 from menu import Menu
+from levels import Levels
 
 DEBUG = False
 
@@ -58,11 +59,11 @@ class Game():
 		self.dt = 0
 		self.clock = pygame.time.Clock()
 
-		# Keep track of which level game is currently on
-		self.level = 1
-
 		# Enemy count -> just for testing
 		self.enemy_count = 1
+
+		# Keep track of which level game is currently on
+		self.levels = Levels(self.groups, self.sprites, self.enemy_count)
 
 	def run(self):
 		# Temp
@@ -135,7 +136,7 @@ class Game():
 					if event.type == self.sprites.timer.event:
 						self.sprites.timer.update()
 				
-					if self.level > 1:
+					if self.levels.current > 1:
 						if event.type == self.sprites.window_timer.event and self.sprites.window.opened:
 							self.sprites.window_timer.update()
 						if not self.sprites.window.opened:
@@ -237,8 +238,8 @@ class Game():
 		self.player.handle_interaction(self.collision, self.camera)
 
 		# Returns true if current level has finished, and loads new level
-		if self.check_if_level_finished():
-			self.load_next_level()
+		if self.levels.check_if_level_finished():
+			self.levels.load_next_level()
 
 		# Move the camera
 		self.camera.move()
@@ -310,58 +311,6 @@ class Game():
 		# Done fading out
 		else:
 			self.fading_out = False
-	
-	## LEVEL MANAGEMENT ###
-
-	def check_if_level_finished(self):
-		# Check if level 1 is finished
-		if self.level == 1 and len(self.groups.enemies) == 0:
-			return True
-		
-		# Check if level 2 is finished
-		elif self.level == 2 and len(self.groups.enemies) == 0:
-			for item in self.groups.lure_items:
-				item.remove(self.groups.inventory)
-				item.remove(self.groups.items)
-				item.remove(self.groups.rendered)
-			return True
-		
-		# If level is not finished -> return False
-		return False
-
-	def load_next_level(self):
-		self.level += 1
-		match self.level:
-			case 2:
-				self.load_level_2()
-			case 3:
-				self.load_level_3()
-	
-	def load_level_2(self):
-
-		# Spawns 5 new enemies
-		for count in range(5):
-			new_enemy = Enemy('Enemy', 175, 200, 1, 10)
-			new_enemy.ladder = self.sprites.ladder
-			self.groups.enemies.add(new_enemy)
-			self.enemy_count += 1
-
-		# Enables fridge item openable to true	
-		self.sprites.fridge.openable = True
-
-		# Set timer to new level
-		self.sprites.timer.start_new_level()
-	
-	def load_level_3(self):
-		# Spawns 20 new enemies
-		for count in range(20):
-			new_enemy = Enemy('Enemy', 175, 200, 1, 10)
-			new_enemy.ladder = self.sprites.ladder
-			self.groups.enemies.add(new_enemy)
-			self.enemy_count += 1
-		
-		# Set timer to new level
-		self.sprites.timer.start_new_level()
 	
 	def all_wasps_attack(self):
 		if self.sprites.window.opened:

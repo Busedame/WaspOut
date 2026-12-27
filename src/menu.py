@@ -65,7 +65,6 @@ class Menu():
 			return self.handle_how_to_play_menu(key_pressed)
 		elif self.current_view == "credits":
 			return self.handle_credits_menu(key_pressed)
-
 	
 	def handle_main_menu(self, key_pressed):
 		for button in self.main_menu_buttons:
