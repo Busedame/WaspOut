@@ -7,7 +7,7 @@ window_width = 640
 window_height = 480
 
 # Window init and settings
-screen = pygame.display.set_mode((window_width, window_height))
+screen = pygame.display.set_mode((window_width, window_height), vsync=1)
 pygame.display.set_caption('Wasp out!')
 result = None
 
