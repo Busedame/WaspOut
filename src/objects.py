@@ -3,7 +3,7 @@ from entity import Player, Enemy
 from background import Background
 from props import Prop
 from item import ItemInventory, ItemWindow, ItemLadder, Item, ItemGlass, ItemPaper, ItemCapturedWasp, ItemFridge, ItemLure
-from ui import UIInteractionBox, UIInventory, UIScore, UITimer, UIWindowTimer
+from ui import UIInteractionBox, UIInventory, UIScore, UITimer, UIWindowTimer, UIButton
 
 # Every entity (player, enemy) in the world and their initial position is here.
 class Entities:
@@ -20,9 +20,13 @@ class Sprites:
 		self.bg_upstairs = Background('bg', window_width + (window_width / 2), window_height / 2, 1)
 		self.bg_downstairs = Background('bg2', window_width + (window_width / 2), window_height + (window_height / 2), 1)
 
-		# Start text (temp just for fun)
+		# Intro
 		self.press_space = Prop('press_space', 320, 330, 1)
-		self.logo = Prop('logo', 120, 200, 1)
+		self.logo = Prop('logo', 180, 240, 1)
+		self.start_game = UIButton('start_game', 460, 150, 1)
+		self.how_to_play = UIButton('how_to_play', 460, 210, 1)
+		self.credits = UIButton('credits', 460, 270, 1)
+		self.exit_game = UIButton('exit_game', 460, 330, 1)
 
 		# Props
 		self.oven = Prop('oven', 430, 320, 0.80)

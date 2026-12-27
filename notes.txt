@@ -182,7 +182,40 @@ TO DO IGJEN:
 TO DO:
 - Level 2 er heller at veps spawner i vinduet, så man faktisk må lukke vinduet. KUN ikke-WindowWasp kan fjernes med glass/papir. Glass/papir blir i inventory.
 - Så blir level 3 det som nå er level 2 (husk å fjerne glass/papir for level 3).
+- Endre 
 
 - Fikse tekstboks
 - Trykke på ikoner
 - Fikse enemy pathfinding issue når target pos er utenfor x/y boundaries
+
+To do:
+- Endre loading av enemy images i game object istedenfor hver gang en ny enemy blir laget.
+- Flytte level-logikk til levels.py
+- Lage tenkebobler (med timer for hvor lenge de vises) -> én av dem bør vises når level 1 er ferdig om "Oh no, I think I heard something upstairs..."
+- Lage en meny (Start game, instructions, credits, exit game)
+
+- Under "instructions" står det:
+You need mouse and keyboard.
+Use WASD or arrow keys to move.
+Hold space or left shift to run.
+Objective: Get all wasps out before the timer runs out.
+
+START GAME:
+"You just moved into your new apartment. You just did the finishing touches on the decoration, and you're looking forward to a cozy night in.
+But suddenly you hear a scary, familiar sound..."
+"Your objective is to get rid of the wasps infesting your apartment.
+This is especially important because you have a severe wasp allergy, and getting stung would cost you your life.
+Good luck, wasp out and bee safe! (Puns intended) (Even though wasps and bees are not the same!)"
+
+Press 'space' to start
+
+Begge disse options pauser spillet, så det må være loops inne i main game loop.
+- Lage en "YOU DIED!" med "try again" eller "exit" skjerm når man dør. Når man trykker try again, så får man ikke intro-teksten som står over.
+- Binde ESC til "start again" or "exit to main menu".
+
+En egen main menu class ! 
+Med en egen pygame group: buttons
+
+Game class skal KUN håndtere at klikk har skjedd
+Main menu class håndterer alt annet
+

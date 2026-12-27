@@ -13,6 +13,33 @@ class UI(Sprite):
 		self.text_font = pygame.font.SysFont("Arial", 10)
 		self.text = None
 
+class UIButton(Sprite):
+	def __init__(self, button, x, y, scalar):
+		super().__init__(f'img/UI/buttons/{button}.png', x, y, scalar)
+		
+		self.name = button
+		self.hovered = False
+		self.original_image = self.image
+		self.collision_image = pygame.image.load(f'img/UI/buttons/{button}_collision.png').convert_alpha()
+
+	def hover(self):
+		self.image = self.collision_image
+		self.hovered = True
+	
+	def no_hover(self):
+		self.image = self.original_image
+		self.hovered = False
+
+	def check_collision(self, key_pressed):
+		pos = pygame.mouse.get_pos()
+		if self.rect.collidepoint(pos):
+			self.hover()
+			if key_pressed == True:
+				return True
+		else:
+			self.no_hover()
+		return False
+
 class UIInventory(UI):
 
 	# Reference to inventory to keep track of what is in inventory
@@ -120,7 +147,7 @@ class UITimer(UI):
 
 		# Event
 		self.event = pygame.USEREVENT+1
-		pygame.time.set_timer(self.event, 1000)
+		#pygame.time.set_timer(self.event, 1000)
 	
 	def update(self):
 		self.counter -= 1

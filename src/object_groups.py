@@ -5,23 +5,19 @@ class ObjectGroups:
 	def __init__(self, sprites, entities):
 		# Intro
 		self.intro = pygame.sprite.Group(
-			sprites.bg_upstairs,
-			sprites.bg_downstairs,
-			sprites.ladder,
-			sprites.kitchen_picture,
-			sprites.fridge,
-			sprites.kettle,
-			sprites.flower,
-			sprites.oven,
-			sprites.plates,
-			sprites.kitchen_counter1,
-			sprites.kitchen_counter2,
-			sprites.kitchen_counter3,
-			sprites.sink,
-			sprites.window,
-			sprites.paper,
 			sprites.logo,
-			sprites.press_space
+			sprites.start_game,
+			sprites.how_to_play,
+			sprites.credits,
+			sprites.exit_game
+		)
+
+		# Buttons
+		self.buttons = pygame.sprite.Group(
+			sprites.start_game,
+			sprites.how_to_play,
+			sprites.credits,
+			sprites.exit_game
 		)
 
 		# Outro
