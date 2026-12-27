@@ -163,14 +163,11 @@ class Player(pygame.sprite.Sprite):
 	
 		if item:
 			if isinstance(item, ItemWindow):
-				if self.selected_item is not None:
-					# For hovering captured wasp over window
-					if self.selected_item.name == 'captured_wasp' and item.opened:
-						self.selected_item.collision_with_enemy()
-					# For hovering lure item over window
-					elif isinstance(self.selected_item, ItemLure) and item.opened and len(self.groups.enemies) > 0:
-						self.selected_item.collision_with_enemy()
+				if self.can_use_window(item, camera):
+					self.selected_item.collision_with_enemy()
 					return item
+				elif self.selected_item is not None:
+					self.selected_item.select_from_inventory()
 			else:
 				# If no window collision, but an item is selected from inventory, make the cursor to default item cursor (removing glowing effect).
 				if self.selected_item is not None:
@@ -216,6 +213,22 @@ class Player(pygame.sprite.Sprite):
 					return item
 
 		return None
+
+	# Checks if the current selected item can use window.
+	# Only works for captured wasp or a lure item (the latter only when an enemy is in range).
+	def can_use_window(self, window, camera):
+		if self.selected_item is None or not window.opened or not self.check_obj_in_range(window):
+			return False
+
+		cursor_pos = get_cursor_pos(camera)
+		if not window.rect.collidepoint(cursor_pos):
+			return False
+
+		if self.selected_item.name == 'captured_wasp':
+			return True
+		if isinstance(self.selected_item, ItemLure):
+			return any(enemy.is_target_in_range(cursor_pos, 150) for enemy in self.groups.enemies)
+		return False
 
 	def check_ladder_collision(self):
 
@@ -299,7 +312,7 @@ class Player(pygame.sprite.Sprite):
 	# ///// PLAYER INTERACTIONS //////
 	#	
 
-	def handle_interaction(self, target, camera) -> bool: # Temp: returns true if game should advance to next level, false if not.
+	def handle_interaction(self, target, camera):
 		
 		# For handling the luring items (pizza and soda)
 		self.handle_lure_items(camera)
@@ -319,13 +332,13 @@ class Player(pygame.sprite.Sprite):
 		# Deselect an item from inventory
 		if self.interaction == 'deselect':
 			if self.selected_item == None:
-				return False
+				return
 			self.selected_item.deselect_from_inventory()
 			self.selected_item = None
 
 		# If player is using ladder it can't do any actions below - so return early
 		if self.using_ladder():
-			return False
+			return
 
 		# If an item is selected and user left clicks on something valid 
 		if self.interaction == 'click':
@@ -351,19 +364,30 @@ class Player(pygame.sprite.Sprite):
 						self.selected_item = None
 						self.glass.rotate()
 					
-					return False
+					return
 
-				# If selected item is a captured_wasp_item and target is a window -> release the enemy.
+				# If target is a window
 				elif isinstance(target, ItemWindow):
-					if self.selected_item.name == 'captured_wasp' and target.opened:
+					# If no mouse actions can be done with window, return early
+					if not self.can_use_window(target, camera):
+						return
+
+					# If target is a window and selected item is a captured_wasp_item -> release the enemy.
+					if self.selected_item.name == 'captured_wasp':
 						self.enemy_captured.action('release_through_window', self.groups, self)
 						self.release_enemy()
-						return True
-					elif isinstance(self.selected_item, ItemLure) and target.opened:
+						return
+					
+					# If target is a window and selected item is a lure item.
+					# Set all enemies in range to move to where the cursor was clicked.
+					# Also remove the used lure item from game.
+					elif isinstance(self.selected_item, ItemLure):
 						released_any = False
+						cursor_pos = get_cursor_pos(camera)
 						for enemy in self.groups.enemies:
-							if enemy.rect.colliderect(target.rect):
-								enemy.action('release_through_window', self.groups, self)
+							if enemy.is_target_in_range(cursor_pos, 150):
+								enemy.window_lure_target_pos = cursor_pos
+								enemy.move_out_of_window = True
 								released_any = True
 
 						if released_any:
@@ -371,21 +395,14 @@ class Player(pygame.sprite.Sprite):
 							self.selected_item.deselect_from_inventory()
 							self.selected_item = None
 
-						if len(self.groups.enemies) == 0:
-							for item in self.groups.lure_items:
-								item.remove(self.inventory)
-								item.remove(self.groups.items)
-								item.remove(self.groups.rendered)
-							return True
-						else:
-							return False
+						return
 
 			# If an inventory slot is clicked with cursor -> select this item
 			if isinstance(target, ItemInventory):
 				if target.picked_up:
 					self.selected_item = target
 					self.selected_item.select_from_inventory()
-					return False
+					return
 							
 
 		# If 'e' is pressed -> Open/close window or fridge, or pick up an item
@@ -410,7 +427,7 @@ class Player(pygame.sprite.Sprite):
 					self.enemy_captured.in_inventory = True
 
 			else:
-				return False
+				return
 
 		# If 'r' is pressed -> drop an item from inventory
 		elif self.interaction == 'inventory':
@@ -421,7 +438,7 @@ class Player(pygame.sprite.Sprite):
 
 					# If it is a lure item or a captured wasp item -> cant be dropped (for simplicity)
 					if isinstance(item, ItemLure) or item.name == 'captured_wasp':
-						return False
+						return
 					
 					# Deselect the dropped item if it was the current selected one
 					if item == self.selected_item:
@@ -431,9 +448,9 @@ class Player(pygame.sprite.Sprite):
 					# Drop the item
 					item.action('drop', self.groups)
 
-					return False
+					return
 		
-		return False
+		return
 	
 	# For handling the luring items (pizza and soda)
 	def handle_lure_items(self, camera):
@@ -616,12 +633,17 @@ class Enemy(pygame.sprite.Sprite):
 		self.move_random = True
 		self.move_attack = False
 		self.move_follow = False
+		self.move_out_of_window = False
 		self.finished_move_attack = False
+		self.finished_move_out_of_window = False
 
 		# Offset for when enemy is lured or attacking.
 		# To make the target with a bit more variation, to avoid several enemies just stacking on top of each other.
 		self.lure_offset = pygame.math.Vector2(random.randrange(25), random.randrange(25)) # Random values between 0 and 24.
 		self.attack_offset = pygame.Vector2(random.random(), random.random()) # Random floats up to (but not including) 1.
+
+		# For getting lured out of window.
+		self.window_lure_target_pos = (0, 0)
 
 	#
 	# ///// ENEMY RENDER //////
@@ -644,6 +666,10 @@ class Enemy(pygame.sprite.Sprite):
 			# When time runs out, enemies will attack player and game restarts
 			if self.move_attack:
 				self.speed = 7
+				self.follow(player, camera)
+			
+			elif self.move_out_of_window:
+				self.speed = 4
 				self.follow(player, camera)
 
 			# Enemy follows cursor (if close enough)
@@ -724,8 +750,8 @@ class Enemy(pygame.sprite.Sprite):
 
 	def is_path_valid(self, player, target_position):
 		
-		# If enemy is attacking, everything is allowed
-		if self.move_attack:
+		# If enemy is attacking or enemy is moving out of window, everything is allowed
+		if self.move_attack or self.move_out_of_window:
 			return True
 
 		#if self.move_follow:
@@ -824,7 +850,8 @@ class Enemy(pygame.sprite.Sprite):
 		# Offsets added to ensure not all enemies cluster at one spot
 		if self.move_attack: # If in attack mode
 			target_position = pygame.Vector2(player.rect.left + self.attack_offset.x * player.rect.width, player.rect.top + self.attack_offset.y * player.rect.height)
-
+		elif self.move_out_of_window:
+			target_position = self.window_lure_target_pos
 		else: # If in follow mode
 			target_position = get_cursor_pos(camera) + self.lure_offset
 
@@ -838,6 +865,9 @@ class Enemy(pygame.sprite.Sprite):
 		if path == 'ladder':
 			self.follow_on_other_floor(target_position)
 		
+		if self.move_out_of_window:
+			if self.pos == self.window_lure_target_pos:
+				self.action('release_through_window', player.groups, player)
 		if self.move_attack:
 			if self.pos == target_position:
 				self.finished_move_attack = True

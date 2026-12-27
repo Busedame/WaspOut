@@ -234,7 +234,10 @@ class Game():
 			self.player.move(self.window_width * 3, self.dt)
 
 		# Handle player interaction
-		if self.player.handle_interaction(self.collision, self.camera):
+		self.player.handle_interaction(self.collision, self.camera)
+
+		# Returns true if current level has finished, and loads new level
+		if self.check_if_level_finished():
 			self.load_next_level()
 
 		# Move the camera
@@ -310,6 +313,22 @@ class Game():
 	
 	## LEVEL MANAGEMENT ###
 
+	def check_if_level_finished(self):
+		# Check if level 1 is finished
+		if self.level == 1 and len(self.groups.enemies) == 0:
+			return True
+		
+		# Check if level 2 is finished
+		elif self.level == 2 and len(self.groups.enemies) == 0:
+			for item in self.groups.lure_items:
+				item.remove(self.groups.inventory)
+				item.remove(self.groups.items)
+				item.remove(self.groups.rendered)
+			return True
+		
+		# If level is not finished -> return False
+		return False
+
 	def load_next_level(self):
 		self.level += 1
 		match self.level:
@@ -319,6 +338,7 @@ class Game():
 				self.load_level_3()
 	
 	def load_level_2(self):
+
 		# Spawns 5 new enemies
 		for count in range(5):
 			new_enemy = Enemy('Enemy', 175, 200, 1, 10)
