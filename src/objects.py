@@ -12,6 +12,9 @@ class Entities:
 		self.player = Player('Player', 200, 300, 3, 150)
 		self.enemy = Enemy('Enemy', 175, 200, 1, 10)
 
+		# Temp placement - just wanted a nice icon
+		pygame.display.set_icon(self.enemy.image)
+
 # Every sprite (background, item, prop) in the world and their initial position is here.
 class Sprites:
 	def __init__(self, window_width, window_height, player):

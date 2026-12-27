@@ -219,3 +219,13 @@ Med en egen pygame group: buttons
 Game class skal KUN håndtere at klikk har skjedd
 Main menu class håndterer alt annet
 
+Created by
+Natalie Rekedal Holbrook
+https://github.com/Busedame/
+
+Special thanks
+To the LibreSprite community for helping me create the sprites, 
+and to the pygame community for the tools and support that helped
+bring my game to life.
+https://libresprite.github.io/#!/
+https://github.com/pygame/pygame
