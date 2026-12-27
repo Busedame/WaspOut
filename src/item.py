@@ -185,9 +185,9 @@ class ItemOpenable(Item):
 		print(f'player closed {self.name}')
 
 class ItemFridge(ItemOpenable):
-	def __init__(self, item_name, x, y, scalar, player, pizza, soda):
+	def __init__(self, item_name, x, y, scalar, player, soda):
 		super().__init__(item_name, x, y, scalar, player, False)
-		self.pizza = pizza
+		#self.pizza = pizza
 		self.soda = soda
 
 	# Method to open item
@@ -196,7 +196,7 @@ class ItemFridge(ItemOpenable):
 		self.image = self.opened_image
 		self.opened = True
 
-		self.pizza.visible = True
+		#self.pizza.visible = True
 		self.soda.visible = True
 
 		print(f'player opened {self.name}')
@@ -207,7 +207,7 @@ class ItemFridge(ItemOpenable):
 		self.image = self.closed_image
 		self.opened = False
 
-		self.pizza.visible = False
+		#self.pizza.visible = False
 		self.soda.visible = False
 	
 		print(f'player closed {self.name}')

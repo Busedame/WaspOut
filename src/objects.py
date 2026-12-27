@@ -61,11 +61,11 @@ class Sprites:
 		# DEBUG self.paper = ItemPaper('paper', 300, 350, 1, player)
 		self.paper = ItemPaper('paper', 1700, 880, 1, player)
 		#self.knife = ItemInventory('knife', 790, 260, 1, player)
-		self.pizza = ItemLure('pizza', 300, 250, 1, player)
+		#self.pizza = ItemLure('pizza', 300, 250, 1, player)
 		self.soda = ItemLure('soda', 270, 290, 1, player)
 
 		# Openable items
-		self.fridge = ItemFridge('fridge', 300, 275, 0.70, player, self.pizza, self.soda)
+		self.fridge = ItemFridge('fridge', 300, 275, 0.70, player, self.soda)
 		self.window = ItemWindow('window', 1200, 680, 0.5, player)
 
 		# Items
