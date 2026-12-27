@@ -13,6 +13,11 @@ class UI(Sprite):
 		self.text_font = pygame.font.SysFont("Arial", 10)
 		self.text = None
 
+class UITextBox(Sprite):
+	def __init__(self, textbox, x, y, scalar):
+		super().__init__(f'img/UI/{textbox}.png', x, y, scalar)
+
+
 class UIButton(Sprite):
 	def __init__(self, button, x, y, scalar):
 		super().__init__(f'img/UI/buttons/{button}.png', x, y, scalar)
@@ -35,6 +40,7 @@ class UIButton(Sprite):
 		if self.rect.collidepoint(pos):
 			self.hover()
 			if key_pressed == True:
+				self.no_hover()
 				return True
 		else:
 			self.no_hover()
@@ -137,7 +143,7 @@ class UITimer(UI):
 
 		# Text
 		self.font = pygame.font.SysFont("Arial", 40, True)
-		self.lvls = [60, 61, 101, 21]
+		self.lvls = [5, 61, 101, 21]
 		self.lvl = 0
 		self.counter = self.lvls[self.lvl]
 		self.default_color = (238, 170, 0)

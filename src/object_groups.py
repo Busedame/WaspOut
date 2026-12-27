@@ -3,25 +3,6 @@ import pygame
 # Every group in the world and their initial members are here.
 class ObjectGroups:
 	def __init__(self, sprites, entities):
-		# Intro
-		self.intro = pygame.sprite.Group(
-			sprites.logo,
-			sprites.start_game,
-			sprites.how_to_play,
-			sprites.credits,
-			sprites.exit_game
-		)
-
-		# Buttons
-		self.buttons = pygame.sprite.Group(
-			sprites.start_game,
-			sprites.how_to_play,
-			sprites.credits,
-			sprites.exit_game
-		)
-
-		# Outro
-		self.outro = pygame.sprite.Group(sprites.bg_upstairs, sprites.fridge, sprites.logo)
 
 		# Characters
 		self.player = pygame.sprite.GroupSingle(entities.player)

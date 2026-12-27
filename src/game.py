@@ -5,11 +5,12 @@ from camera import Camera
 from debug import debug
 from item import ItemLadder
 from entity import Enemy, WindowEnemy
+from menu import Menu
 
 DEBUG = False
 
 class Game():
-	def __init__(self, window_width, window_height, screen, restart):
+	def __init__(self, window_width, window_height, screen, result):
 		# Window width and height
 		self.window_width = window_width
 		self.window_height = window_height
@@ -39,12 +40,17 @@ class Game():
 		# Collision
 		self.collision = None # item, enemy or None
 
+		# Initialize menu
+		self.menu = Menu()
+
 		# Loop booleans
-		if not restart:
+		if result != "restart":
 			self.intro = True
 		else:
 			self.intro = False
 		self.running = True
+
+		# Fading in/out
 		self.fading_in = True # Initialized to true, will be set to false when fading is done
 		self.fading_out = False # Not used yet, but to fade out when game is finished
 
@@ -82,7 +88,7 @@ class Game():
 			self.screen.fill((177, 96, 2))
 
 			# Draw all intro images
-			self.groups.draw(self.screen, self.camera, self.groups.intro)
+			self.menu.draw(self.screen)
 
 			# Render all intro images
 			pygame.display.flip()
@@ -91,24 +97,18 @@ class Game():
 				if event.type == pygame.QUIT:
 					self.intro = False
 					self.running = False
-	
-				elif event.type == pygame.KEYDOWN:
-					if event.key == pygame.K_ESCAPE:
-						self.intro = False
-						self.running = False
 				
 				elif event.type == pygame.MOUSEBUTTONDOWN:
 					if event.button == 1:
 						key_pressed = True
-				
-				for button in self.groups.buttons:
-					if button.check_collision(key_pressed):
-						if button.name == 'start_game':
-							self.intro = False
-						elif button.name == 'exit_game':
-							self.intro = False
-							self.running = False
-				
+
+				action = self.menu.handle_menu(key_pressed)
+				if action == "start":
+					self.intro = False
+				elif action == "quit":
+					self.intro = False
+					self.running = False
+
 				key_pressed = False
 
 			# Caps the runtime speed to not kill CPU
@@ -181,8 +181,9 @@ class Game():
 							self.player.speedup = True
 						# Exit game
 						if event.key == pygame.K_ESCAPE:
-							self.running = False
-				
+							self.restart()
+							return "go_to_menu"
+
 					### MOUSE BUTTONS ###
 					elif event.type == pygame.MOUSEBUTTONDOWN:
 						if event.button == 1:

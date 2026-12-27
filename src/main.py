@@ -18,7 +18,7 @@ while True:
 	game = Game(window_width, window_height, screen, result)
 	result = game.run()
 
-	if result != "restart":
+	if result != "restart" and result != "go_to_menu":
 		break
 
 # Quits pygame module
