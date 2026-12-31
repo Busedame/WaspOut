@@ -162,14 +162,23 @@ class Player(pygame.sprite.Sprite):
 		item = self.check_mouse_collision(self.groups.items, camera)
 	
 		if item:
+			# Available: Release captured enemy through window
 			if isinstance(item, ItemWindow):
 				if self.can_use_window(item, camera):
 					self.selected_item.collision_with_enemy()
 					return item
 				elif self.selected_item is not None:
 					self.selected_item.select_from_inventory()
+			
+			# If item is paper, then change cursor to "collision image", giving a glowing effect.
+			# This should only work if enemy is currently captured with a glass on the floor.
+			elif item.name == 'glass' and self.selected_item is not None:
+				if self.selected_item.name == 'paper' and not self.item_exists_in_inventory('glass') and self.enemy_captured is not None:
+					self.selected_item.collision_with_enemy()
+					return self.enemy_captured
+		
+			# If no item collision, but an item is selected from inventory, make the cursor to default item cursor (removing glowing effect).
 			else:
-				# If no window collision, but an item is selected from inventory, make the cursor to default item cursor (removing glowing effect).
 				if self.selected_item is not None:
 					self.selected_item.select_from_inventory()
 
@@ -185,12 +194,6 @@ class Player(pygame.sprite.Sprite):
 				# If item is glass, then change cursor to "collision image", giving a glowing effect.
 				if self.selected_item.name == 'glass':
 					self.selected_item.collision_with_enemy()
-
-				# If item is paper, then change cursor to "collision image", giving a glowing effect.
-				# This should only work if enemy is currently captured with a glass on the floor.
-				elif self.selected_item.name == 'paper':
-					if not self.item_exists_in_inventory('glass') and self.enemy_captured is not None:
-						self.selected_item.collision_with_enemy()
 			
 				return enemy
 

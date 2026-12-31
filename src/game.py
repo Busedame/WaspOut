@@ -23,7 +23,7 @@ class Game():
 		# Fade in effect
 		self.fade_surface = pygame.Surface(self.screen.get_size()) # Make a surface that covers the whole screen
 		self.fade_surface.fill((0, 0, 0)) # Fill surface with all black
-		self.fade_alpha = 255 # Initialize to max value
+		self.fade_alpha = 0 # Initialize to min value
 
 		# Initialize world
 		self.entities = Entities(self.window_width, self.window_height)
@@ -91,6 +91,11 @@ class Game():
 			# Draw all intro images
 			self.menu.draw(self.screen)
 
+			#TMP!!!!!!!
+			if self.fading_out:
+				if not self.fade_out():
+					self.intro = False
+
 			# Render all intro images
 			pygame.display.flip()
 
@@ -105,6 +110,7 @@ class Game():
 
 				action = self.menu.handle_menu(key_pressed)
 				if action == "start":
+					#self.fading_out = True
 					self.intro = False
 				elif action == "quit":
 					self.intro = False
@@ -119,6 +125,7 @@ class Game():
 
 	# Game main loop
 	def main_loop(self):
+		self.fade_alpha = 255
 
 		while self.running:
 
@@ -306,11 +313,11 @@ class Game():
 		if self.fade_alpha < 255:
 			self.fade_surface.set_alpha(self.fade_alpha)
 			self.screen.blit(self.fade_surface, (0, 0))
-			self.fade_alpha = min(255, self.fade_alpha + 5)
-		
+			self.fade_alpha = max(0, self.fade_alpha + 5)
+			return True
 		# Done fading out
 		else:
-			self.fading_out = False
+			return False
 	
 	def all_wasps_attack(self):
 		if self.sprites.window.opened:

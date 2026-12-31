@@ -229,3 +229,17 @@ and to the pygame community for the tools and support that helped
 bring my game to life.
 https://libresprite.github.io/#!/
 https://github.com/pygame/pygame
+
+Ting som skal gjøres:
+- Fade out gjøre den clean
+- Fikse en "Are you sure you wish to exit?" med "Yes" or "No". Én av dem for ingame ved å trykke ESC (Gå til meny) og en av dem for main menu (Exit game).
+- Fikse en "You died!" med to options: "Try again" (trigger "restart") eller "Back to main menu" (Gå til meny).
+
+- Intro: Tekst som står skrevet når man starter nytt game:
+"You just moved into your new apartment. You just did the finishing touches on the decoration, and you're looking forward to a cozy night in.
+But suddenly you hear a scary, familiar sound..."
+"Your objective is to get rid of the wasps infesting your apartment.
+This is especially important because you have a severe wasp allergy, and getting stung would cost you your life.
+Good luck, wasp out and bee safe! (Puns intended) (Even though wasps and bees are not the same!)"
+
+To options: "Let's do this!" (starter spillet) eller "I'm too scared..." (går tilbake til menyen).
