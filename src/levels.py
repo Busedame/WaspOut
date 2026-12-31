@@ -52,6 +52,8 @@ class Levels():
 	def load_level_3(self):
 		# TBD!!
 		# Spawns 20 new enemies
+		pygame.mixer.set_num_channels(40) # Temp to keep sound playing - I think issue was running out of channels for level 3.
+
 		for count in range(20):
 			new_enemy = Enemy('Enemy', 175, 200, 1, 10)
 			new_enemy.ladder = self.sprites.ladder

@@ -41,7 +41,7 @@ class Game():
 		# Collision
 		self.collision = None # item, enemy or None
 
-		# Initialize menu
+		# Initialize menu object
 		self.menu = Menu()
 
 		# Loop booleans
@@ -71,7 +71,7 @@ class Game():
 		pygame.mouse.set_cursor(self.cursor)
 
 		self.intro_loop()
-
+	
 		# Temp
 		pygame.mouse.set_cursor(pygame.cursors.Cursor())
 
@@ -110,8 +110,8 @@ class Game():
 
 				action = self.menu.handle_menu(key_pressed)
 				if action == "start":
-					#self.fading_out = True
-					self.intro = False
+					self.fading_out = True
+					#self.intro = False
 				elif action == "quit":
 					self.intro = False
 					self.running = False
@@ -294,6 +294,9 @@ class Game():
 	
 	## FADING IN/OUT ###
 
+	# 0 means normal background is completely visible
+	# 255 means it is completely black. 
+	# So moves gradually from completely black to normal bg.
 	def fade_in(self):
 		# Fading in
 		if self.fade_alpha > 0:
@@ -308,16 +311,21 @@ class Game():
 			# Start level timer first when fade in is finished
 			pygame.time.set_timer(self.sprites.timer.event, 1000)
 	
+	# 0 means normal background is completely visible
+	# 255 means it is completely black
+	# So moves gradually from normal bg to completely black.
 	def fade_out(self):
 		# Fading out
-		if self.fade_alpha < 255:
-			self.fade_surface.set_alpha(self.fade_alpha)
-			self.screen.blit(self.fade_surface, (0, 0))
-			self.fade_alpha = max(0, self.fade_alpha + 5)
-			return True
-		# Done fading out
-		else:
+		self.fade_surface.set_alpha(self.fade_alpha) # Set black screen alpha (intensity)
+		self.screen.blit(self.fade_surface, (0, 0)) # Render the black screen
+		
+		# If fade-out is completely finished
+		if self.fade_alpha >= 255:
 			return False
+	
+		# If fade-out is still happening 
+		self.fade_alpha = min(255, self.fade_alpha + 5)
+		return True
 	
 	def all_wasps_attack(self):
 		if self.sprites.window.opened:
