@@ -46,13 +46,14 @@ class Game():
 
 		# Loop booleans
 		if result != "restart":
-			self.intro = True
+			self.menu_running = True
 		else:
-			self.intro = False
+			self.menu_running = False
+		self.intro_running = False
 		self.running = True
 
 		# Fading in/out
-		self.fading_in = True # Initialized to true, will be set to false when fading is done
+		self.fading_in = False 
 		self.fading_out = False # Not used yet, but to fade out when game is finished
 
 		# Framerate calculation
@@ -70,7 +71,7 @@ class Game():
 		self.cursor = pygame.cursors.Cursor((0, 0), self.entities.enemy.image)
 		pygame.mouse.set_cursor(self.cursor)
 
-		self.intro_loop()
+		self.main_menu_loop()
 	
 		# Temp
 		pygame.mouse.set_cursor(pygame.cursors.Cursor())
@@ -80,43 +81,103 @@ class Game():
 
 		return self.main_loop()
 
-	# Temp game intro loop
-	def intro_loop(self):
+	# Temp main menu loop
+	def main_menu_loop(self):
 		key_pressed = False
 	
-		while self.intro:
+		while self.menu_running:
 
 			self.screen.fill((177, 96, 2))
 
-			# Draw all intro images
+			# Draw all main menu images
 			self.menu.draw(self.screen)
 
-			#TMP!!!!!!!
+			# self.fading_out is true if user pressed "start game"
 			if self.fading_out:
 				if not self.fade_out():
-					self.intro = False
+					self.menu_running = False
+					self.intro_loop()
 
-			# Render all intro images
+			# Render all main menu images
 			pygame.display.flip()
 
 			for event in pygame.event.get():
 				if event.type == pygame.QUIT:
-					self.intro = False
+					self.menu_running = False
 					self.running = False
+
+				if not self.fading_in and not self.fading_out:
+					if event.type == pygame.MOUSEBUTTONDOWN:
+						if event.button == 1:
+							key_pressed = True
+
+					action = self.menu.handle_menu(key_pressed)
+					if action == "start":
+						self.fading_out = True
+						self.fading_in = True
+					elif action == "quit":
+						self.menu_running = False
+						self.running = False
+
+					key_pressed = False
+
+			# Caps the runtime speed to not kill CPU
+			self.clock.tick(60)
+
+	def intro_loop(self):
+		key_pressed = False
+
+		self.menu.current_view = "intro"
+		self.fade_alpha = 255
+
+		# Start intro buttons timer (2 seconds)
+		self.sprites.intro_timer.reset_timer()
+
+		while True:
+
+			# Check if buttons should be displayed
+			if self.sprites.intro_timer.counter == 0:
+				self.menu.current_view = "intro_with_buttons"
+			
+			# Fill screen with black
+			self.screen.fill((0, 0, 0))
+
+			# Render text
+			self.menu.draw(self.screen)
+
+			if self.fading_in:
+				self.fade_in()
+			
+			# self.fading_out is true if user pressed "start game"
+			if self.fading_out:
+				if not self.fade_out():
+					return
+
+			pygame.display.flip()
+
+			for event in pygame.event.get():
+				if event.type == pygame.QUIT:
+					self.menu_running = False
+					self.running = False
+					return
 				
-				elif event.type == pygame.MOUSEBUTTONDOWN:
-					if event.button == 1:
-						key_pressed = True
+				if not self.fading_in and not self.fading_out:
+					
+					self.sprites.intro_timer.update()
 
-				action = self.menu.handle_menu(key_pressed)
-				if action == "start":
-					self.fading_out = True
-					#self.intro = False
-				elif action == "quit":
-					self.intro = False
-					self.running = False
+					if event.type == pygame.MOUSEBUTTONDOWN:
+						if event.button == 1:
+							key_pressed = True
 
-				key_pressed = False
+					action = self.menu.handle_menu(key_pressed)
+					if action == "start":
+						self.fading_out = True
+					elif action == "back_to_main":
+						self.menu_running = True
+						return
+
+					key_pressed = False
+
 
 			# Caps the runtime speed to not kill CPU
 			self.clock.tick(60)
@@ -125,6 +186,7 @@ class Game():
 
 	# Game main loop
 	def main_loop(self):
+		self.fading_in = True
 		self.fade_alpha = 255
 
 		while self.running:
@@ -321,10 +383,12 @@ class Game():
 		
 		# If fade-out is completely finished
 		if self.fade_alpha >= 255:
+			self.fading_out = False
+			self.fade_alpha = 0
 			return False
 	
 		# If fade-out is still happening 
-		self.fade_alpha = min(255, self.fade_alpha + 5)
+		self.fade_alpha = min(255, self.fade_alpha + 2)
 		return True
 	
 	def all_wasps_attack(self):

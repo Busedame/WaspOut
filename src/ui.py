@@ -117,12 +117,13 @@ class UIScore(UI):
 		rect = self.text.get_rect(topleft=(10, 10))
 		screen.blit(self.text, rect)
 
-class UIWindowTimer(UI):
-	def __init__(self, background, x, y, scalar):
+class UISmallTimer(UI):
+	def __init__(self, background, x, y, scalar, duration, event_nbr):
 
 		super().__init__(background, x, y, scalar)
-		self.counter = 5
-		self.event = pygame.USEREVENT+2
+		self.duration = duration
+		self.counter = self.duration
+		self.event = pygame.USEREVENT+event_nbr
 		pygame.time.set_timer(self.event, 1000)
 
 	def update(self):
@@ -131,7 +132,7 @@ class UIWindowTimer(UI):
 			pygame.time.set_timer(self.event, 0)
 	
 	def reset_timer(self):
-		self.counter = 5
+		self.counter = self.duration
 		pygame.time.set_timer(self.event, 1000)
 
 class UITimer(UI):

@@ -240,6 +240,6 @@ Ting som skal gjøres:
 But suddenly you hear a scary, familiar sound..."
 "Your objective is to get rid of the wasps infesting your apartment.
 This is especially important because you have a severe wasp allergy, and getting stung would cost you your life.
-Good luck, wasp out and bee safe! (Puns intended) (Even though wasps and bees are not the same!)"
+Are you ready for the challenge?"
 
 To options: "Let's do this!" (starter spillet) eller "I'm too scared..." (går tilbake til menyen).
