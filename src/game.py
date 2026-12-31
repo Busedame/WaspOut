@@ -130,7 +130,7 @@ class Game():
 		self.menu.current_view = "intro"
 		self.fade_alpha = 255
 
-		# Start intro buttons timer (2 seconds)
+		# Start intro buttons timer (4 seconds)
 		self.sprites.intro_timer.reset_timer()
 
 		while True:
@@ -162,8 +162,9 @@ class Game():
 					return
 				
 				if not self.fading_in and not self.fading_out:
-					
-					self.sprites.intro_timer.update()
+
+					if event.type == self.sprites.intro_timer.event:
+						self.sprites.intro_timer.update()
 
 					if event.type == pygame.MOUSEBUTTONDOWN:
 						if event.button == 1:
